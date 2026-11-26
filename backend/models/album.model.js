@@ -41,6 +41,15 @@ const albumSchema = new mongoose.Schema(
     approvalStatus: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
     approvalReason: { type: String, default: "" },
     approvedAt: { type: Date },
+    /*
+      "panel" = added by an admin from music already uploaded through the DJ
+      panel. Those songs already live in the panel, so hgdjSync must never
+      push these albums back (it would duplicate or take over the originals).
+      panelKey identifies the panel album/playlist, so it is imported once.
+    */
+    source: { type: String, enum: ["upload", "panel"], default: "upload" },
+    panelKey: { type: String, default: undefined },
+
     // Sales metrics (updated on successful purchase)
     salesCount: { type: Number, default: 0 },
     totalRevenue: { type: Number, default: 0 },
@@ -49,6 +58,12 @@ const albumSchema = new mongoose.Schema(
   {
     timestamps: true,
   }
+);
+
+// One website album per panel album/playlist per artist
+albumSchema.index(
+  { artist: 1, panelKey: 1 },
+  { unique: true, partialFilterExpression: { panelKey: { $type: "string" } } }
 );
 
 const Album = mongoose.model("Album", albumSchema);

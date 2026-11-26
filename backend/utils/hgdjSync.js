@@ -220,6 +220,13 @@ async function fetchHGDJPlaylist(playlistId) {
  * @returns {Promise<{playlist: boolean, synced: number, failed: number, removed: number}>}
  */
 export async function syncAlbumToHGDJ(album, artistName) {
+  // Albums imported FROM the DJ panel are already there. Pushing them back
+  // would duplicate them for DJs, or take over the original panel playlist.
+  if (album?.source === "panel") {
+    console.log(`[hgdjSync] Skipped ${album._id} — imported from the DJ panel, already there`);
+    return { playlist: true, synced: 0, failed: 0, removed: 0, skipped: "imported from DJ panel" };
+  }
+
   const playlistId = String(album._id);
   const songs = Array.isArray(album.songs) ? album.songs : [];
 

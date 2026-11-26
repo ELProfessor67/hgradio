@@ -22,6 +22,9 @@ import publicAlbumRoutes from "./routes/public/album.route.js";
 import commentRoutes from "./routes/comment/comment.route.js";
 import userWithdrawRoutes from "./routes/user/withdraw.route.js";
 import playlistRoutes from "./routes/user/playlist.route.js";
+import adminBmiRoutes from "./routes/admin/bmi.route.js";
+import adminPanelImportRoutes from "./routes/admin/panelImport.route.js";
+import { startBmiCollector } from "./utils/bmi/collector.js";
 const app = express();
 dotenv.config();
 
@@ -73,6 +76,8 @@ app.use("/api/admin/payouts", adminPayoutRoutes);
 app.use("/api/admin/settings", adminSettingsRoutes);
 app.use("/api/admin/testimonials", adminTestimonialRoutes);
 app.use("/api/admin/prayer-requests", adminPrayerRoutes);
+app.use("/api/admin/bmi", adminBmiRoutes);
+app.use("/api/admin/panel-import", adminPanelImportRoutes);
 app.use("/api/user/auth", userAuthRoutes);
 app.use("/api/user/", userRoutes);
 app.use("/api/user/withdraw-requests", userWithdrawRoutes);
@@ -93,6 +98,7 @@ const PORT = process.env.PORT || 7501;
 // if (process.env.NODE_ENV !== "production") {
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
+  startBmiCollector();
 });
 // }
 
