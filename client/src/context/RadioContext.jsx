@@ -5,6 +5,7 @@ import { REACT_PUBLIC_SOCKET_URL } from '@/constants';
 import { useState, useEffect, useRef } from 'react';
 import { useLive } from './LiveContext';
 import { isAutoDjSuppressed, isToneElement, setListenerVolume, stopOnDemand, toneVolume } from '@/utils/liveMix';
+import { startCallHold, endCallHold } from '@/utils/callHold';
 
 import axios from 'axios';
 import { usePathname } from "next/navigation";
@@ -111,6 +112,8 @@ export const RadioProvider = ({ children }) => {
             });
             setIsPlay(false);
         } else {
+            // Pressing Play ends a call hold: the listener chose to hear the radio.
+            endCallHold();
             // Radio play stops an album track first, so the two never overlap.
             stopOnDemand();
             const audioElements = document.querySelectorAll('audio');
@@ -199,7 +202,10 @@ export const RadioProvider = ({ children }) => {
             audio.pause();
         });
         setIsPlay(false);
-        window.open(`https://hgdjlive.com/call/${params.streamId}`, "_blank", "width=600,height=600")
+        const callWindow = window.open(`https://hgdjlive.com/call/${params.streamId}`, "_blank", "width=600,height=600")
+        // Live tracks re-attach with autoplay during the call; keep them silent
+        // until the call window closes, or the caller hears the radio too (echo).
+        startCallHold(callWindow);
     }
 
 

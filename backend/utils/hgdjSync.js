@@ -332,6 +332,13 @@ async function deletePlaylistFromHGDJ(playlistId) {
  * @returns {Promise<{playlist: boolean, folder: boolean, synced: number, failed: number, removed: number}>}
  */
 export async function syncAlbumToHGDJ(album, artist) {
+  // Albums imported FROM the DJ panel are already there. Pushing them back
+  // would duplicate them for DJs, or take over the original panel playlist.
+  if (album?.source === "panel") {
+    console.log(`[hgdjSync] Skipped ${album._id} — imported from the DJ panel, already there`);
+    return { playlist: true, folder: true, synced: 0, failed: 0, removed: 0, skipped: "imported from DJ panel" };
+  }
+
   const artistId = readId(artist) || readId(album?.artist);
   const artistName = readName(artist, album);
   const folderId = String(album._id);
