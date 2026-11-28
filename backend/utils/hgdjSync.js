@@ -6,12 +6,18 @@
  * bubble up to the calling controller so the main app response
  * is never affected.
  *
+ * On the DJ panel the library is three levels deep:
+ *   DJ name (playlist) → album (folder) → songs
+ *
  * Playlist endpoint: https://hgdjlive.com/api/v1/noauth/playlist
  *   { _id, title, description, artist?, album?, cover?, coverEx?, isTemp? }
  *
+ * Folder endpoint:   https://hgdjlive.com/api/v1/noauth/folder
+ *   { playlistId, _id, name, cover?, coverEx?, songs? }
+ *
  * Song endpoint:     https://hgdjlive.com/api/v1/noauth/song
  *   { _id, title, audio, audioEx, cover, coverEx, size, type,
- *     artist?, description?, duration?, album?, playlistId }
+ *     artist?, description?, duration?, album?, playlistId, folderId? }
  *
  * Playlists and songs live on DIFFERENT endpoints — posting a song
  * body to the playlist endpoint silently drops the track.
@@ -24,6 +30,9 @@ const PLAYLIST_API =
 // Derived from the playlist URL so a single env override keeps both in sync.
 const SONG_API =
   process.env.HGDJ_SONG_API || PLAYLIST_API.replace(/\/playlist\/?$/, "/song");
+
+const FOLDER_API =
+  process.env.HGDJ_FOLDER_API || PLAYLIST_API.replace(/\/playlist\/?$/, "/folder");
 
 const DEFAULT_COVER = "/upload/cover/default.jpg";
 
@@ -111,7 +120,8 @@ export async function syncPlaylist(data) {
  * @param {string} [data.description]
  * @param {number} [data.duration] - Duration in seconds
  * @param {string} [data.album]    - Album name
- * @param {string} data.playlistId - Target playlist ObjectId string
+ * @param {string} data.playlistId - DJ playlist ObjectId string
+ * @param {string} [data.folderId] - Album folder ObjectId inside that playlist
  * @returns {Promise<boolean>} true when the song exists on HGDJLive afterwards
  */
 export async function syncSong(data) {
@@ -132,6 +142,7 @@ export async function syncSong(data) {
       type: data.type || "audio/mpeg",
       description: data.description || data.title || "Synced from HGC Radio",
       playlistId: String(data.playlistId),
+      ...(data.folderId && { folderId: String(data.folderId) }),
       ...(data.artist && { artist: data.artist }),
       ...(data.duration && { duration: data.duration }),
       ...(data.album && { album: data.album }),
@@ -139,7 +150,7 @@ export async function syncSong(data) {
 
     const result = await hgdjPost(SONG_API, body);
     console.log(
-      `[hgdjSync] Song synced${result?.alreadyExists ? " (already existed)" : ""}: ${data._id} — ${data.title} → playlist ${data.playlistId}`
+      `[hgdjSync] Song synced${result?.alreadyExists ? " (already existed)" : ""}: ${data._id} — ${data.title} → playlist ${data.playlistId}${data.folderId ? ` / folder ${data.folderId}` : ""}`
     );
     return true;
   } catch (err) {
@@ -203,43 +214,165 @@ async function fetchHGDJPlaylist(playlistId) {
   return payload?.playlist || null;
 }
 
-// ─── Sync a full album (playlist + all songs) ────────────────
+const isObjectId = (value) => /^[a-fA-F0-9]{24}$/.test(String(value || ""));
+
+// Artist may arrive as a user document, an ObjectId, or just a display name.
+function readId(value) {
+  if (!value) return "";
+  if (typeof value === "string") return isObjectId(value) ? value : "";
+  if (typeof value === "object") {
+    if (value._id && isObjectId(value._id)) return String(value._id);
+    if (isObjectId(value)) return String(value);
+  }
+  return "";
+}
+
+function readName(artist, album) {
+  if (typeof artist === "string" && artist.trim() && !isObjectId(artist)) {
+    return artist.trim();
+  }
+  if (artist && typeof artist === "object" && artist.name) {
+    const name = String(artist.name).trim();
+    if (name) return name;
+  }
+  if (album?.artist && typeof album.artist === "object" && album.artist.name) {
+    const name = String(album.artist.name).trim();
+    if (name) return name;
+  }
+  return "Artist";
+}
+
+// ─── Create / upsert an album folder inside a DJ playlist ───
+/**
+ * @param {object} data
+ * @param {string} data.playlistId - DJ playlist ObjectId
+ * @param {string} data._id        - Album ObjectId, used as the folder id
+ * @param {string} data.name       - Album title
+ * @param {string} [data.cover]
+ * @param {string} [data.coverEx]
+ * @returns {Promise<boolean>}
+ */
+export async function syncFolder(data) {
+  try {
+    const body = {
+      playlistId: String(data.playlistId),
+      _id: String(data._id),
+      name: data.name,
+      ...(data.cover && { cover: data.cover }),
+      ...(data.coverEx && { coverEx: data.coverEx }),
+    };
+
+    await hgdjPost(FOLDER_API, body);
+    console.log(
+      `[hgdjSync] Folder synced: ${data._id} — ${data.name} → playlist ${data.playlistId}`
+    );
+    return true;
+  } catch (err) {
+    console.error(
+      `[hgdjSync] syncFolder failed for ${data._id}:`,
+      err?.message || err
+    );
+    return false;
+  }
+}
+
+// ─── Remove a leftover album-level playlist ──────────────────
+/**
+ * Older syncs created one playlist per album. Once that album lives as a
+ * folder under the DJ, the old playlist is removed. Songs are not deleted.
+ * A playlist that already contains folders is left alone.
+ *
+ * @param {string} playlistId
+ * @returns {Promise<boolean>}
+ */
+async function deletePlaylistFromHGDJ(playlistId) {
+  try {
+    const url = `${PLAYLIST_API}?id=${encodeURIComponent(String(playlistId))}`;
+    const resp = await fetch(url, { method: "DELETE" });
+
+    if (resp.status === 404) return true;
+    if (!resp.ok) {
+      let details = "";
+      try {
+        details = (await resp.json())?.message || "";
+      } catch {
+        /* non-JSON response */
+      }
+      throw new Error(`HGDJLive API error ${resp.status}: ${details}`);
+    }
+
+    console.log(`[hgdjSync] Legacy album playlist removed: ${playlistId}`);
+    return true;
+  } catch (err) {
+    console.error(
+      `[hgdjSync] deletePlaylistFromHGDJ failed for ${playlistId}:`,
+      err?.message || err
+    );
+    return false;
+  }
+}
+
+// ─── Sync a full album under its DJ ──────────────────────────
 /**
  * Called when admin approves an album, and again whenever an approved album's
  * songs or details change, so the HGC DJ panel and Go Live stay in step.
  *
- * The album is the source of truth: its playlist on HGDJLive is reconciled to
- * mirror it exactly.
+ * Layout on the panel:
+ *   DJ name (playlist) → this album (folder) → its songs
  *
- * 1. Creates/updates the album's playlist on HGDJLive.
- * 2. Creates/updates every song in the album on that playlist.
- * 3. Removes songs from the playlist that are no longer in the album.
+ * 1. Creates/updates the DJ's playlist (id = artist user id, title = DJ name).
+ * 2. Creates/updates this album as a folder inside that playlist.
+ * 3. Creates/updates every song in that folder.
+ * 4. Removes songs from the folder that are no longer in the album.
+ * 5. Deletes the old standalone album playlist, once the move succeeded,
+ *    so existing albums stop showing as their own top-level playlists.
  *
- * @param {object} album      - Mongoose Album document (populated artist)
- * @param {string} artistName - Resolved artist name string
- * @returns {Promise<{playlist: boolean, synced: number, failed: number, removed: number}>}
+ * @param {object} album - Mongoose Album document
+ * @param {object|string} [artist] - Artist user, or a display name
+ * @returns {Promise<{playlist: boolean, folder: boolean, synced: number, failed: number, removed: number}>}
  */
-export async function syncAlbumToHGDJ(album, artistName) {
-  const playlistId = String(album._id);
+export async function syncAlbumToHGDJ(album, artist) {
+  const artistId = readId(artist) || readId(album?.artist);
+  const artistName = readName(artist, album);
+  const folderId = String(album._id);
   const songs = Array.isArray(album.songs) ? album.songs : [];
 
+  if (!artistId) {
+    console.error(
+      `[hgdjSync] Album sync aborted for ${folderId} — artist id missing`
+    );
+    return { playlist: false, folder: false, synced: 0, failed: songs.length, removed: 0 };
+  }
+
   const playlistOk = await syncPlaylist({
-    _id: playlistId,
-    title: album.title,
-    description: album.description || "",
-    artist: artistName || "",
-    album: album.title,
-    cover: album.coverImg || "",
-    coverEx: "jpg",
+    _id: artistId,
+    title: artistName,
+    description: `Albums by ${artistName}`,
+    artist: artistName,
     isTemp: false,
   });
 
-  // Without the playlist the songs have nowhere to attach.
   if (!playlistOk) {
     console.error(
-      `[hgdjSync] Album sync aborted for ${playlistId} — playlist could not be created`
+      `[hgdjSync] Album sync aborted for ${folderId} — DJ playlist could not be created`
     );
-    return { playlist: false, synced: 0, failed: songs.length, removed: 0 };
+    return { playlist: false, folder: false, synced: 0, failed: songs.length, removed: 0 };
+  }
+
+  const folderOk = await syncFolder({
+    playlistId: artistId,
+    _id: folderId,
+    name: album.title,
+    cover: album.coverImg || "",
+    coverEx: "jpg",
+  });
+
+  // Without the folder the songs would land loose on the DJ playlist.
+  if (!folderOk) {
+    console.error(
+      `[hgdjSync] Album sync aborted for ${folderId} — album folder could not be created under ${artistName}`
+    );
+    return { playlist: false, folder: false, synced: 0, failed: songs.length, removed: 0 };
   }
 
   let synced = 0;
@@ -255,42 +388,54 @@ export async function syncAlbumToHGDJ(album, artistName) {
       coverEx: "jpg",
       type: "audio/mpeg",
       duration: song.duration || 0,
-      artist: artistName || "",
+      artist: artistName,
       album: album.title,
-      playlistId,
+      playlistId: artistId,
+      folderId,
     });
     ok ? synced++ : failed++;
   }
 
   const removed = await pruneRemovedSongs(
-    playlistId,
+    artistId,
+    folderId,
     songs.map((s) => String(s._id))
   );
 
+  // The previous layout was one playlist per album. Drop it only after every
+  // track made it into the DJ's folder, so a partial sync cannot hide songs.
+  if (failed === 0 && artistId !== folderId) {
+    await deletePlaylistFromHGDJ(folderId);
+  }
+
   console.log(
-    `[hgdjSync] Album sync complete for ${playlistId}: ${synced} synced, ${failed} failed, ${removed} removed of ${songs.length} song(s)`
+    `[hgdjSync] Album sync complete for ${folderId} under ${artistName}: ${synced} synced, ${failed} failed, ${removed} removed of ${songs.length} song(s)`
   );
 
-  return { playlist: true, synced, failed, removed };
+  return { playlist: true, folder: true, synced, failed, removed };
 }
 
 // ─── Drop synced songs the album no longer contains ──────────
 /**
- * Songs deleted from the album (or replaced wholesale via an album update) must
- * also leave the HGDJLive playlist, otherwise DJs keep seeing dead tracks.
+ * Only this album's folder is pruned. The DJ playlist holds every album, so
+ * comparing against the whole playlist would delete other albums' tracks.
  *
  * @param {string} playlistId
+ * @param {string} folderId
  * @param {string[]} keepIds - Song ids the album currently contains
  * @returns {Promise<number>} count of songs removed
  */
-async function pruneRemovedSongs(playlistId, keepIds) {
+async function pruneRemovedSongs(playlistId, folderId, keepIds) {
   try {
     const playlist = await fetchHGDJPlaylist(playlistId);
-    if (!playlist || !Array.isArray(playlist.songs)) return 0;
+    const folder = (playlist?.folders || []).find(
+      (item) => String(item?._id) === String(folderId)
+    );
+    if (!folder || !Array.isArray(folder.songs)) return 0;
 
     const keep = new Set(keepIds.map(String));
-    const stale = playlist.songs
-      .map((s) => String(s?._id))
+    const stale = folder.songs
+      .map((song) => String(song?._id || song))
       .filter((id) => id && !keep.has(id));
 
     let removed = 0;
@@ -300,7 +445,7 @@ async function pruneRemovedSongs(playlistId, keepIds) {
     return removed;
   } catch (err) {
     console.error(
-      `[hgdjSync] pruneRemovedSongs failed for ${playlistId}:`,
+      `[hgdjSync] pruneRemovedSongs failed for ${playlistId}/${folderId}:`,
       err?.message || err
     );
     return 0;

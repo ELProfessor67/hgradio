@@ -61,7 +61,7 @@ export const adminSyncAlbumsToHGDJ = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: `${okCount} album(s) synced to the DJ panel${
+      message: `${okCount} album(s) grouped under their DJ on the panel${
         failedCount ? `, ${failedCount} had problems` : ""
       }.`,
       total: results.length,
