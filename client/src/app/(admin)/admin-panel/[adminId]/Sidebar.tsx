@@ -13,7 +13,7 @@ import { HiUsers } from "react-icons/hi2";
 import { FiSettings } from "react-icons/fi";
 import { useData } from "@/context/Context";
 import { toast } from "sonner";
-import { FaMoneyBillWave, FaCommentDots, FaGift, FaMoneyCheckAlt, FaPrayingHands, FaBalanceScale, FaFileImport } from "react-icons/fa";
+import { FaMoneyBillWave, FaCommentDots, FaGift, FaMoneyCheckAlt, FaPrayingHands, FaBalanceScale, FaFileImport, FaTrophy } from "react-icons/fa";
 import { MdOutlineLibraryMusic } from "react-icons/md";
 import { IoNotificationsSharp } from "react-icons/io5";
 
@@ -64,6 +64,11 @@ const Sidebar = ({ id, isOpenSidebar, setIsOpenSidebar }: SidebarProps) => {
       name: "Artist Payouts",
       icon: <FaMoneyCheckAlt />,
       path: `/admin-panel/${id}/payouts`,
+    },
+    {
+      name: "Rewards & Campaigns",
+      icon: <FaTrophy />,
+      path: `/admin-panel/${id}/rewards`,
     },
     {
       name: "BMI License",
