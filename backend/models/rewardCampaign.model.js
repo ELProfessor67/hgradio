@@ -30,6 +30,7 @@ const rewardSchema = new mongoose.Schema(
     otherText: {
       type: String,
       trim: true,
+      maxlength: 300,
       required: function () {
         return this.type === "other";
       },
@@ -49,8 +50,8 @@ const winnerSchema = new mongoose.Schema(
     place: { type: Number, required: true, min: 1 },
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     participantKey: { type: String, default: "" }, // standings key, e.g. user:<id>, email:<addr>, name:<artist>
-    name: { type: String, required: true, trim: true },
-    email: { type: String, default: "", trim: true },
+    name: { type: String, required: true, trim: true, maxlength: 200 },
+    email: { type: String, default: "", trim: true, maxlength: 200 },
     username: { type: String, default: "" },
     value: { type: Number, default: null }, // their total when picked; null when picked by hand without one
     reachedAt: { type: Date, default: null },
@@ -73,7 +74,7 @@ const rewardCampaignSchema = new mongoose.Schema(
 
     // Key from utils/rewardMetrics.js, or "other" with metricText describing it
     metric: { type: String, required: true },
-    metricText: { type: String, trim: true, default: "" },
+    metricText: { type: String, trim: true, maxlength: 300, default: "" },
 
     // top: the best N at the end win (rewards per place)
     // threshold: everyone who reaches targetValue wins (one reward each)

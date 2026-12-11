@@ -49,6 +49,14 @@ const defaultDates = () => {
   return { start: toLocalInput(now.toISOString()), end: toLocalInput(end.toISOString()) };
 };
 
+// The form picks minutes; an end of 23:59 means through 23:59:59, so a sale
+// in the campaign's last minute still counts. Re-saving gives the same value.
+const endOfMinute = (local: string) => {
+  const d = new Date(local);
+  d.setSeconds(59, 999);
+  return d.toISOString();
+};
+
 interface RewardRow {
   type: "cash" | "other";
   amount: string;
@@ -192,6 +200,13 @@ const Page = () => {
     setFormOpen(true);
   };
 
+  // Edit is opened from a campaign's detail, so closing the form goes back to it
+  const closeForm = () => {
+    setFormOpen(false);
+    if (editing) setViewingId(editing._id);
+    setEditing(null);
+  };
+
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
@@ -223,7 +238,7 @@ const Page = () => {
     const body = {
       ...form,
       startAt: form.startAt ? new Date(form.startAt).toISOString() : "",
-      endAt: form.endAt ? new Date(form.endAt).toISOString() : "",
+      endAt: form.endAt ? endOfMinute(form.endAt) : "",
       targetValue: form.targetValue === "" ? undefined : Number(form.targetValue),
       maxWinners: form.maxWinners === "" ? 0 : Number(form.maxWinners),
       rewards: form.rewards.map((r) => ({
@@ -244,8 +259,7 @@ const Page = () => {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Could not save the campaign");
       ok(editing ? "Campaign saved" : publish ? "Campaign published" : "Saved as a draft");
-      setFormOpen(false);
-      setEditing(null);
+      closeForm();
       fetchCampaigns();
     } catch (err: any) {
       fail(err.message);
@@ -420,7 +434,7 @@ const Page = () => {
           <div className="bg-[#16142a] w-full max-w-3xl p-6 border border-white/10">
             <div className="flex items-center justify-between mb-5">
               <h3 className="text-xl font-semibold text-second">{editing ? "Edit campaign" : "New campaign"}</h3>
-              <button onClick={() => setFormOpen(false)} aria-label="Close" className="text-2xl text-gray-400 hover:text-white">
+              <button onClick={closeForm} aria-label="Close" className="text-2xl text-gray-400 hover:text-white">
                 <MdClose />
               </button>
             </div>
@@ -471,7 +485,7 @@ const Page = () => {
                   {form.metric === "other" && (
                     <div>
                       <label className={labelCls}>Describe it *</label>
-                      <input value={form.metricText} onChange={(e) => set("metricText", e.target.value)} placeholder="e.g. Most shares of their song" className={inputCls} />
+                      <input value={form.metricText} maxLength={300} disabled={startedLocked} onChange={(e) => set("metricText", e.target.value)} placeholder="e.g. Most shares of their song" className={`${inputCls} disabled:opacity-50`} />
                     </div>
                   )}
                 </div>
@@ -556,7 +570,7 @@ const Page = () => {
                           <input type="number" min={0} step="0.01" value={r.amount} onChange={(e) => setReward(i, { amount: e.target.value })} placeholder="Amount" className="w-full px-2 py-2 bg-transparent outline-none text-white" />
                         </div>
                       ) : (
-                        <input value={r.otherText} onChange={(e) => setReward(i, { otherText: e.target.value })} placeholder="e.g. Featured interview on air, signed T-shirt…" className="flex-1 min-w-[200px] px-3 py-2 bg-[#25233b] outline-none text-white border border-white/10" />
+                        <input value={r.otherText} maxLength={300} onChange={(e) => setReward(i, { otherText: e.target.value })} placeholder="e.g. Featured interview on air, signed T-shirt…" className="flex-1 min-w-[200px] px-3 py-2 bg-[#25233b] outline-none text-white border border-white/10" />
                       )}
                       {form.winnerRule === "top" && form.rewards.length > 1 && (
                         <button type="button" onClick={() => removePlace(i)} aria-label={`Remove ${ordinal(i + 1)} place`} className="text-gray-400 hover:text-red-300 text-xl px-1">
@@ -582,7 +596,7 @@ const Page = () => {
             </div>
 
             <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-white/10 pt-5">
-              <button onClick={() => setFormOpen(false)} className="px-4 py-2 bg-white/5 border border-white/15 text-gray-300 hover:bg-white/10">
+              <button onClick={closeForm} className="px-4 py-2 bg-white/5 border border-white/15 text-gray-300 hover:bg-white/10">
                 Cancel
               </button>
               {editing ? (

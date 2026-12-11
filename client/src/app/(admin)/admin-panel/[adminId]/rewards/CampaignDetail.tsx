@@ -182,7 +182,7 @@ export default function CampaignDetail({
     setBusy(true);
     try {
       const { res, data } = await call(`${API}/${c._id}/winners/pick`, "POST", { replace });
-      if (res.status === 409) {
+      if (res.status === 409 && data.code === "HAS_WINNERS") {
         setConfirmReplace(true);
         return;
       }
@@ -276,7 +276,9 @@ export default function CampaignDetail({
   );
 
   // Which standings rows would win right now, and what they'd get
+  const showPrizes = c.phase !== "cancelled";
   const wouldWin = (rank: number, qualifies?: boolean, idxAmongQualified?: number) => {
+    if (!showPrizes) return null;
     if (c.winnerRule === "top") return rank <= c.rewards.length ? c.rewards[rank - 1] : null;
     if (!qualifies) return null;
     if (c.maxWinners > 0 && (idxAmongQualified ?? 0) >= c.maxWinners) return null;
@@ -296,6 +298,8 @@ export default function CampaignDetail({
     c.winnerRule === "top"
       ? c.rewards.map((r) => r.place).filter((p) => !winners.some((w) => w.place === p))
       : [];
+  const full =
+    c.winnerRule === "top" ? freePlaces.length === 0 : c.maxWinners > 0 && winners.length >= c.maxWinners;
 
   const inputCls = "w-full px-3 py-2 bg-[#1b192e] outline-none text-white border border-white/10 focus:border-second/50";
 
@@ -415,6 +419,10 @@ export default function CampaignDetail({
                   The site doesn&apos;t record &ldquo;{metricLabel}&rdquo; per person, so there are no standings for this campaign.
                   Add the winners yourself on the Winners tab once it ends.
                 </p>
+              ) : c.phase === "scheduled" ? (
+                <p className="text-gray-400 text-sm">
+                  This campaign starts {fmtDate(c.startAt)}. Standings appear once it is running.
+                </p>
               ) : standingsLoading && !standings ? (
                 <p className="text-gray-400">Working out the standings…</p>
               ) : standings ? (
@@ -457,7 +465,9 @@ export default function CampaignDetail({
                             <th className="py-2 pr-3">Name</th>
                             <th className="py-2 pr-3 text-right">{unit === "USD" ? "Amount" : metricLabel}</th>
                             {c.winnerRule === "threshold" && <th className="py-2 pr-3">Reached target</th>}
-                            <th className="py-2">{c.phase === "ended" ? "Wins" : "Would win now"}</th>
+                            {showPrizes && (
+                              <th className="py-2">{c.phase === "ended" ? "Wins by standings" : "Would win now"}</th>
+                            )}
                           </tr>
                         </thead>
                         <tbody>
@@ -478,6 +488,7 @@ export default function CampaignDetail({
                                 {c.winnerRule === "threshold" && (
                                   <td className="py-2 pr-3 text-xs text-gray-400">{r.reachedAt ? fmtDate(r.reachedAt) : "—"}</td>
                                 )}
+                                {showPrizes && (
                                 <td className="py-2 text-xs">
                                   {prize ? (
                                     <span className="text-second">
@@ -488,6 +499,7 @@ export default function CampaignDetail({
                                     <span className="text-gray-600">—</span>
                                   )}
                                 </td>
+                                )}
                               </tr>
                             );
                           })}
@@ -521,13 +533,24 @@ export default function CampaignDetail({
               {ended && (
                 <div className="flex flex-wrap gap-2 mb-4">
                   {c.tracked && (
-                    <button disabled={busy} onClick={() => pickWinners(false)} className="px-4 py-2 bg-second text-black font-semibold hover:bg-second/80 disabled:opacity-50">
+                    <button
+                      disabled={busy || winners.some((w) => w.status !== "pending")}
+                      title={winners.some((w) => w.status !== "pending") ? "Some winners were already contacted or paid — remove winners one by one instead" : undefined}
+                      onClick={() => pickWinners(false)}
+                      className="px-4 py-2 bg-second text-black font-semibold hover:bg-second/80 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
                       {winners.length ? "Re-pick from standings" : "Pick winners from standings"}
                     </button>
                   )}
-                  <button onClick={() => (addOpen ? resetAdd() : setAddOpen(true))} className="px-4 py-2 bg-white/5 border border-white/15 text-white hover:bg-white/10 flex items-center gap-2">
+                  <button
+                    disabled={full && !addOpen}
+                    title={full ? "Every reward place has a winner — remove one first" : undefined}
+                    onClick={() => (addOpen ? resetAdd() : setAddOpen(true))}
+                    className="px-4 py-2 bg-white/5 border border-white/15 text-white hover:bg-white/10 flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
                     <FaPlus className="text-xs" /> Add a winner by hand
                   </button>
+                  {full && <span className="self-center text-xs text-gray-500">Every reward place has a winner.</span>}
                 </div>
               )}
 
@@ -566,8 +589,8 @@ export default function CampaignDetail({
                       )}
                       <p className="mt-2 text-xs text-gray-500">No account? Type their name and email instead:</p>
                       <div className="mt-1 grid grid-cols-1 md:grid-cols-2 gap-2">
-                        <input value={manualName} onChange={(e) => setManualName(e.target.value)} placeholder="Name" className={inputCls} />
-                        <input value={manualEmail} onChange={(e) => setManualEmail(e.target.value)} placeholder="Email or phone" className={inputCls} />
+                        <input value={manualName} maxLength={200} onChange={(e) => setManualName(e.target.value)} placeholder="Name" className={inputCls} />
+                        <input value={manualEmail} maxLength={200} onChange={(e) => setManualEmail(e.target.value)} placeholder="Email or phone" className={inputCls} />
                       </div>
                     </div>
                   )}
@@ -592,7 +615,7 @@ export default function CampaignDetail({
                     </div>
                     <div className={c.winnerRule === "top" ? "" : "md:col-span-2"}>
                       <label className="block mb-1 text-sm text-gray-300">Note</label>
-                      <input value={manualNote} onChange={(e) => setManualNote(e.target.value)} placeholder="Why they won, optional" className={inputCls} />
+                      <input value={manualNote} maxLength={1000} onChange={(e) => setManualNote(e.target.value)} placeholder="Why they won, optional" className={inputCls} />
                     </div>
                   </div>
 
@@ -664,13 +687,20 @@ export default function CampaignDetail({
                           <td className="py-2 pr-3 min-w-[180px]">
                             <input
                               defaultValue={w.note}
+                              maxLength={1000}
                               onBlur={(e) => e.target.value.trim() !== (w.note || "") && updateWinner(w, { note: e.target.value })}
                               placeholder="e.g. paid via Zelle 12/12"
                               className="w-full bg-transparent border-b border-white/10 focus:border-second/50 outline-none py-1 text-gray-300"
                             />
                           </td>
                           <td className="py-2 text-right">
-                            <button onClick={() => setRemoving(w)} aria-label={`Remove ${w.name}`} className="text-gray-500 hover:text-red-300 text-lg">
+                            <button
+                              onClick={() => setRemoving(w)}
+                              disabled={w.status === "delivered"}
+                              aria-label={`Remove ${w.name}`}
+                              title={w.status === "delivered" ? "Delivered rewards stay on record. Change the status first to remove." : undefined}
+                              className="text-gray-500 hover:text-red-300 text-lg disabled:opacity-30 disabled:hover:text-gray-500 disabled:cursor-not-allowed"
+                            >
                               <MdClose />
                             </button>
                           </td>
@@ -707,7 +737,6 @@ export default function CampaignDetail({
         title="Remove this winner?"
         itemName={removing ? `${removing.name} — ${rewardText(removing.reward)}` : undefined}
         body="They come off this campaign's winner list. Their place becomes free."
-        warning={removing?.status === "delivered" ? "This reward is marked delivered." : undefined}
         confirmLabel="Yes, remove"
         busy={removeBusy}
         onCancel={() => setRemoving(null)}

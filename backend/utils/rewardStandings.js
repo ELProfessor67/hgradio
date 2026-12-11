@@ -186,7 +186,9 @@ export const computeStandings = async (campaign, now = new Date()) => {
   const rowsAll = [...byKey.values()];
   const userIds = rowsAll.filter((r) => r.key.startsWith("user:")).map((r) => r.key.slice(5));
   const emails = rowsAll.filter((r) => r.key.startsWith("email:")).map((r) => r.key.slice(6));
+  // Older accounts may hold their email in mixed case; donors are keyed lowercase
   const users = await User.find({ $or: [{ _id: { $in: userIds } }, { email: { $in: emails } }] })
+    .collation({ locale: "en", strength: 2 })
     .select("name email username role accountType")
     .lean();
   const byId = new Map(users.map((u) => [String(u._id), u]));

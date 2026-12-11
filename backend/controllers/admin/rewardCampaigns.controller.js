@@ -11,13 +11,26 @@ import { computeStandings, winnersFromStandings, isTracked } from "../../utils/r
 
 const bad = (res, message) => res.status(400).json({ success: false, message });
 
+// Field names as the admin sees them in the form
+const FIELD_LABEL = {
+  title: "title",
+  description: "description",
+  termsText: "terms",
+  metricText: "description of what counts",
+  otherText: "reward description",
+  name: "winner's name",
+  email: "winner's contact",
+  note: "note",
+};
+
 // Mongoose validation (e.g. text over its length limit) is the admin's input,
 // not a server fault; a VersionError means another save got there first.
 const serverError = (res, err) => {
   if (err?.name === "ValidationError") {
     // Mongoose's own message repeats the whole value back; say it plainly instead
     const first = Object.values(err.errors || {})[0];
-    const field = String(first?.path || "A value").split(".").pop();
+    const path = String(first?.path || "").split(".").pop();
+    const field = FIELD_LABEL[path] || path || "value";
     if (first?.kind === "maxlength") {
       return bad(res, `The ${field} is too long — at most ${first.properties?.maxlength} characters`);
     }
@@ -191,7 +204,12 @@ export const updateCampaign = async (req, res) => {
     // Once a published campaign has started, people are already competing on
     // its terms: who it is for and what it measures stay fixed.
     if (existing.status === "published" && new Date() >= existing.startAt) {
-      if (data.audience !== existing.audience || data.metric !== existing.metric || data.winnerRule !== existing.winnerRule) {
+      if (
+        data.audience !== existing.audience ||
+        data.metric !== existing.metric ||
+        data.metricText !== (existing.metricText || "") ||
+        data.winnerRule !== existing.winnerRule
+      ) {
         return bad(res, "This campaign has started — its audience, measure and winner rule can't change. Cancel it and create a new one instead.");
       }
     }
@@ -200,6 +218,8 @@ export const updateCampaign = async (req, res) => {
     // only the wording can change.
     if (existing.winners.length) {
       const rewardKey = (rs) => JSON.stringify(rs.map((r) => [r.type, r.amount ?? null, r.otherText ?? ""]));
+      // The form works in minutes, so a re-saved date can differ in its seconds
+      const minute = (d) => Math.floor(new Date(d).getTime() / 60000);
       const changed =
         data.audience !== existing.audience ||
         data.metric !== existing.metric ||
@@ -207,16 +227,26 @@ export const updateCampaign = async (req, res) => {
         data.winnerRule !== existing.winnerRule ||
         (data.targetValue ?? null) !== (existing.targetValue ?? null) ||
         data.maxWinners !== (existing.maxWinners || 0) ||
-        data.startAt.getTime() !== existing.startAt.getTime() ||
-        data.endAt.getTime() !== existing.endAt.getTime() ||
+        minute(data.startAt) !== minute(existing.startAt) ||
+        minute(data.endAt) !== minute(existing.endAt) ||
         rewardKey(data.rewards) !== rewardKey(existing.rewards);
       if (changed) {
         return bad(res, "This campaign already has winners, so only its title, description and terms can change.");
       }
     }
 
-    Object.assign(existing, data, { updatedBy: req.user?.id });
-    if (data.winnerRule === "top") existing.targetValue = undefined;
+    if (existing.winners.length) {
+      // Write only the wording, so nothing the winners won under moves at all
+      Object.assign(existing, {
+        title: data.title,
+        description: data.description,
+        termsText: data.termsText,
+        updatedBy: req.user?.id,
+      });
+    } else {
+      Object.assign(existing, data, { updatedBy: req.user?.id });
+      if (data.winnerRule === "top") existing.targetValue = undefined;
+    }
     await existing.save();
     res.json({ success: true, campaign: withPhase(existing.toObject()) });
   } catch (err) {
@@ -343,7 +373,8 @@ export const pickWinners = async (req, res) => {
       return bad(res, "Some winners are already contacted or delivered. Remove winners one by one instead of re-picking.");
     }
     if (c.winners.length && !req.body?.replace) {
-      return res.status(409).json({ success: false, message: "This campaign already has winners. Replace them?" });
+      // code tells the page to ask "replace?" — a plain 409 is a save conflict
+      return res.status(409).json({ success: false, code: "HAS_WINNERS", message: "This campaign already has winners. Replace them?" });
     }
 
     const { rows } = await computeStandings(c);
@@ -443,23 +474,42 @@ export const addWinner = async (req, res) => {
   }
 };
 
+/*
+  A winner's status and note are edited one at a time and don't depend on the
+  rest of the campaign, but each save bumps the campaign's version: a note
+  saved on blur while the status dropdown changes would collide. For these
+  edits, re-read and apply again instead of failing.
+*/
+const retryOnConflict = async (fn, tries = 3) => {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (err?.name !== "VersionError" || i >= tries) throw err;
+    }
+  }
+};
+
 // PATCH /api/admin/reward-campaigns/:id/winners/:winnerId   { status?, note? }
 export const updateWinner = async (req, res) => {
   try {
-    const c = await loadCampaign(req, res);
-    if (!c) return;
-    const w = c.winners.id(req.params.winnerId);
-    if (!w) return res.status(404).json({ success: false, message: "Winner not found" });
-
     const { status, note } = req.body || {};
-    if (status !== undefined) {
-      if (!["pending", "contacted", "delivered"].includes(status)) return bad(res, "Unknown status");
-      w.status = status;
-      w.deliveredAt = status === "delivered" ? w.deliveredAt || new Date() : null;
+    if (status !== undefined && !["pending", "contacted", "delivered"].includes(status)) {
+      return bad(res, "Unknown status");
     }
-    if (note !== undefined) w.note = String(note).trim();
-    await c.save();
-    res.json({ success: true, campaign: winnerOut(c) });
+    await retryOnConflict(async () => {
+      const c = await loadCampaign(req, res);
+      if (!c) return;
+      const w = c.winners.id(req.params.winnerId);
+      if (!w) return res.status(404).json({ success: false, message: "Winner not found" });
+      if (status !== undefined) {
+        w.status = status;
+        w.deliveredAt = status === "delivered" ? w.deliveredAt || new Date() : null;
+      }
+      if (note !== undefined) w.note = String(note).trim();
+      await c.save();
+      res.json({ success: true, campaign: winnerOut(c) });
+    });
   } catch (err) {
     serverError(res, err);
   }
@@ -468,13 +518,20 @@ export const updateWinner = async (req, res) => {
 // DELETE /api/admin/reward-campaigns/:id/winners/:winnerId
 export const removeWinner = async (req, res) => {
   try {
-    const c = await loadCampaign(req, res);
-    if (!c) return;
-    const w = c.winners.id(req.params.winnerId);
-    if (!w) return res.status(404).json({ success: false, message: "Winner not found" });
-    w.deleteOne();
-    await c.save();
-    res.json({ success: true, campaign: winnerOut(c) });
+    await retryOnConflict(async () => {
+      const c = await loadCampaign(req, res);
+      if (!c) return;
+      const w = c.winners.id(req.params.winnerId);
+      if (!w) return res.status(404).json({ success: false, message: "Winner not found" });
+      // A delivered reward is a record of money or goods given out. Undoing it
+      // takes two deliberate steps: move the status back, then remove.
+      if (w.status === "delivered") {
+        return bad(res, `${w.name}'s reward is marked delivered, so they can't be removed. If that was a mistake, change their status first.`);
+      }
+      w.deleteOne();
+      await c.save();
+      res.json({ success: true, campaign: winnerOut(c) });
+    });
   } catch (err) {
     serverError(res, err);
   }

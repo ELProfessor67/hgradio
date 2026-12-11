@@ -11,7 +11,8 @@ export const REWARD_METRICS = {
     album_sales: { label: "Albums sold", unit: "sales", tracked: true },
     album_revenue: { label: "Sales revenue earned", unit: "USD", tracked: true },
     airplay: { label: "Times played on the radio", unit: "plays", tracked: true },
-    listeners_reached: { label: "Listeners reached while their songs played", unit: "listeners", tracked: true },
+    // Summed per play: one person tuned in for three plays counts three times
+    listeners_reached: { label: "Listeners tuned in during their plays (added up per play)", unit: "listeners", tracked: true },
     other: { label: "Other (describe it)", unit: "", tracked: false },
   },
   listener: {
