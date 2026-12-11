@@ -447,7 +447,7 @@ export const addWinner = async (req, res) => {
       }
     } else {
       if (c.maxWinners > 0 && c.winners.length >= c.maxWinners) {
-        return bad(res, `This campaign is limited to ${c.maxWinners} winners`);
+        return bad(res, `This campaign is limited to ${c.maxWinners} winner${c.maxWinners === 1 ? "" : "s"}`);
       }
       place = (c.winners.reduce((m, w) => Math.max(m, w.place), 0) || 0) + 1;
     }
