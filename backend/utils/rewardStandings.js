@@ -101,10 +101,14 @@ const SOURCES = {
   },
 };
 
+// Station jingles play between songs and are not an artist; they must never
+// rank (e.g. "hallelujah gospel jingle" sat 2nd on real airplay).
+const JINGLE = /jingle/i;
+
 // Radio plays, attributed to a website artist account where one can be found
 const playEvents = async (from, to, valueOf) => {
   const plays = await MusicPlay.aggregate([
-    { $match: { playedAt: { $gte: from, $lte: to } } },
+    { $match: { playedAt: { $gte: from, $lte: to }, artist: { $not: JINGLE }, title: { $not: JINGLE } } },
     { $lookup: { from: MusicWork.collection.name, localField: "work", foreignField: "_id", as: "w" } },
     {
       $project: {

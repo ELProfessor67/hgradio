@@ -480,7 +480,7 @@ export default function CampaignDetail({
                                   <div className="font-medium">{r.name}</div>
                                   <div className="text-xs text-gray-500">
                                     {r.username ? `@${r.username} · ` : ""}
-                                    {r.email || (r.userId ? "" : "no account on the site")}
+                                    {r.email || ""}
                                     {r.matchedBy === "name" ? " · matched by name" : ""}
                                   </div>
                                 </td>
