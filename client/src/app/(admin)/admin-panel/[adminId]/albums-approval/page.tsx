@@ -213,7 +213,7 @@ const AlbumModal = ({
       } else if (result.failed > 0) {
         toast.warning(`Album gaya, par ${result.failed} track fail hue.`, { duration: 8000 });
       } else {
-        toast.success(`DJ panel me bheja — ${result.synced} track.`, {
+        toast.success(`DJ ke folder me bheja — ${result.synced} track.`, {
           style: { background: "green", color: "white", border: "none" },
         });
       }
@@ -624,8 +624,8 @@ const AlbumsApprovalPage = () => {
     );
   };
 
-  // Backfill for albums approved before the DJ panel sync worked — those never
-  // got a playlist and cannot be approved a second time.
+  // Puts every approved album under its DJ: DJ name, then albums, then songs.
+  // Also the one-time pass for albums that were synced as their own playlist.
   const handleSyncAllToDJ = async () => {
     if (!token) return;
     setSyncingAll(true);
@@ -673,10 +673,10 @@ const AlbumsApprovalPage = () => {
             <button
               onClick={handleSyncAllToDJ}
               disabled={syncingAll}
-              title="Re-send every approved album to the HGC DJ panel"
+              title="Har DJ ke naam ka folder, uske andar uske albums aur songs"
               className="text-sm bg-white/5 hover:bg-white/10 border border-white/10 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg px-4 py-2 text-gray-200 transition-all"
             >
-              {syncingAll ? "Syncing..." : "Sync approved to DJ panel"}
+              {syncingAll ? "Syncing..." : "Group albums under each DJ"}
             </button>
             <div className="text-sm text-gray-400 bg-white/5 border border-white/10 rounded-lg px-4 py-2">
               Total:&nbsp;<span className="text-white font-semibold">{total}</span>

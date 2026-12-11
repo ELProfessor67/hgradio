@@ -93,12 +93,12 @@ export const adminApproveSeller = async (req, res) => {
     user.sellerReviewedBy = adminId;
     await user.save();
 
-    // Sync artist playlist to HGDJLive (fail-safe)
+    // The DJ's library on the panel. Albums are folders inside this playlist.
     try {
       await syncPlaylist({
         _id:         String(user._id),
         title:       user.name || "Artist",
-        description: `Playlist for artist: ${user.name || user.email}`,
+        description: `Albums by ${user.name || "Artist"}`,
         artist:      user.name || "",
         isTemp:      false,
       });
