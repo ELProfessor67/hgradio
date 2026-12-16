@@ -1,9 +1,18 @@
 import Notification from "../../models/notification.model.js";
+import { NOTIFICATION_MODELS_BY_PERMISSION } from "../../utils/adminPermissions.js";
 
 // The admin feed is only notifications addressed to no one in particular.
 // Anything with a recipient belongs to that artist and must never appear here.
 const ADMIN_SCOPE = { recipient: null };
-const PENDING_FILTER = { ...ADMIN_SCOPE, requiresAction: true, resolvedAt: null };
+
+/* A team member sees only notifications about the sections they were given
+   (staffCheck/requirePermission put their access on req.staff). The super
+   admin sees the whole admin feed. */
+const scopeFor = (req) => {
+  if (req.staff?.isSuper) return { ...ADMIN_SCOPE };
+  const models = (req.staff?.permissions || []).flatMap((k) => NOTIFICATION_MODELS_BY_PERMISSION[k] || []);
+  return { ...ADMIN_SCOPE, refModel: { $in: models } };
+};
 
 // GET /api/admin/notifications?page=1&limit=20&view=all|unread|pending
 export const adminListNotifications = async (req, res) => {
@@ -15,9 +24,11 @@ export const adminListNotifications = async (req, res) => {
     // `unreadOnly` kept for backwards compatibility with older clients
     const view = req.query.unreadOnly === "true" ? "unread" : String(req.query.view || "all");
 
-    let filter = { ...ADMIN_SCOPE };
-    if (view === "unread") filter = { ...ADMIN_SCOPE, isRead: false };
-    else if (view === "pending") filter = PENDING_FILTER;
+    const scope = scopeFor(req);
+    const pendingFilter = { ...scope, requiresAction: true, resolvedAt: null };
+    let filter = scope;
+    if (view === "unread") filter = { ...scope, isRead: false };
+    else if (view === "pending") filter = pendingFilter;
 
     const [total, notifications, unreadCount, pendingCount] = await Promise.all([
       Notification.countDocuments(filter),
@@ -25,8 +36,8 @@ export const adminListNotifications = async (req, res) => {
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
-      Notification.countDocuments({ ...ADMIN_SCOPE, isRead: false }),
-      Notification.countDocuments(PENDING_FILTER),
+      Notification.countDocuments({ ...scope, isRead: false }),
+      Notification.countDocuments(pendingFilter),
     ]);
 
     return res.status(200).json({
@@ -48,8 +59,9 @@ export const adminListNotifications = async (req, res) => {
 export const markNotificationRead = async (req, res) => {
   try {
     const { id } = req.params;
-    await Notification.updateOne({ _id: id, ...ADMIN_SCOPE }, { isRead: true });
-    const unreadCount = await Notification.countDocuments({ ...ADMIN_SCOPE, isRead: false });
+    const scope = scopeFor(req);
+    await Notification.updateOne({ _id: id, ...scope }, { isRead: true });
+    const unreadCount = await Notification.countDocuments({ ...scope, isRead: false });
     return res.status(200).json({ success: true, unreadCount });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Failed to mark read", error: error.message });
@@ -59,7 +71,7 @@ export const markNotificationRead = async (req, res) => {
 // PATCH /api/admin/notifications/read-all
 export const markAllNotificationsRead = async (req, res) => {
   try {
-    await Notification.updateMany({ ...ADMIN_SCOPE, isRead: false }, { isRead: true });
+    await Notification.updateMany({ ...scopeFor(req), isRead: false }, { isRead: true });
     return res.status(200).json({ success: true, unreadCount: 0 });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Failed to mark all as read", error: error.message });

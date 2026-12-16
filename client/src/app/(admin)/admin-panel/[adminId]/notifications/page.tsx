@@ -3,6 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { PageLoading } from "@/utils/Loading";
 import { useData } from "@/context/Context";
+import { isSuperAdmin } from "@/utils/adminPermissions";
 import { toast } from "sonner";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -28,11 +29,13 @@ const NotifRow = ({
   onRead,
   onDelete,
   onReview,
+  canDelete,
 }: {
   notif: AdminNotification;
   token: string;
   onRead: (id: string) => void;
   onDelete: (id: string) => void;
+  canDelete: boolean;
   onReview: (notif: AdminNotification) => void;
 }) => {
   const tone = notifTone(notif.type);
@@ -94,13 +97,15 @@ const NotifRow = ({
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
             <span className="text-xs text-gray-500">{timeAgo(notif.createdAt)}</span>
-            <button
-              onClick={(e) => { e.stopPropagation(); handleDelete(); }}
-              className="opacity-0 group-hover:opacity-100 transition-opacity text-gray-500 hover:text-red-400"
-              aria-label="Delete notification"
-            >
-              <IoTrashSharp size={14} />
-            </button>
+            {canDelete && (
+              <button
+                onClick={(e) => { e.stopPropagation(); handleDelete(); }}
+                className="opacity-0 group-hover:opacity-100 transition-opacity text-gray-500 hover:text-red-400"
+                aria-label="Delete notification"
+              >
+                <IoTrashSharp size={14} />
+              </button>
+            )}
           </div>
         </div>
 
@@ -133,6 +138,8 @@ const NotifRow = ({
 const NotificationsPage = () => {
   const { userData } = useData();
   const token = (userData as any)?.token as string;
+  // The feed is shared by every admin, so only the super admin deletes from it.
+  const canDelete = isSuperAdmin(userData);
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -274,7 +281,7 @@ const NotificationsPage = () => {
                 Mark all read
               </button>
             )}
-            {notifications.length > 0 && (
+            {canDelete && notifications.length > 0 && (
               <button
                 onClick={clearAll}
                 className="flex items-center gap-1.5 text-sm bg-red-500/10 hover:bg-red-500/20 border border-red-400/20 text-red-300 px-3 py-1.5 rounded-lg transition-all"
@@ -341,6 +348,7 @@ const NotificationsPage = () => {
                 onRead={handleRead}
                 onDelete={handleDelete}
                 onReview={handleReview}
+                canDelete={canDelete}
               />
             ))
           )}

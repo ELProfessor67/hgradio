@@ -129,8 +129,10 @@ export const adminDeleteUser = async (req, res) => {
       return res.status(404).json({ success: false, message: "User not found." });
     }
 
-    if (user.role === "Admin") {
-      const adminCount = await User.countDocuments({ role: "Admin" });
+    // Team members don't count: they can't manage the team or the site, so
+    // removing the last super admin would still lock everyone out.
+    if (user.role === "Admin" && !user.isTeamMember) {
+      const adminCount = await User.countDocuments({ role: "Admin", isTeamMember: { $ne: true } });
       if (adminCount <= 1) {
         return res.status(400).json({
           success: false,

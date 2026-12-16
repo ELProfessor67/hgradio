@@ -1,6 +1,6 @@
 import express from "express";
 import { Testimonial } from "../../models/testimonial.model.js";
-import protect, { adminCheck } from "../../middlewares/auth.middleware.js";
+import protect, { requirePermission } from "../../middlewares/auth.middleware.js";
 import { resolveAdminNotifications } from "../../utils/notify.js";
 
 const router = express.Router();
@@ -11,7 +11,7 @@ const router = express.Router();
   otherwise app testimonies would be invisible to the person meant to
   approve them.
 */
-router.get("/", protect, adminCheck, async (req, res) => {
+router.get("/", protect, requirePermission("testimonials"), async (req, res) => {
   try {
     const limit = Math.min(100, parseInt(req.query.limit) || 50);
     const filter = req.query.view === "pending" ? { approved: false } : {};
@@ -29,7 +29,7 @@ router.get("/", protect, adminCheck, async (req, res) => {
 });
 
 // Add new testimonial — admin-authored entries go live immediately
-router.post("/", protect, adminCheck, async (req, res) => {
+router.post("/", protect, requirePermission("testimonials"), async (req, res) => {
   try {
     const { name, designation, message, img, email, source } = req.body;
     if (!name || !message) {
@@ -58,7 +58,7 @@ router.post("/", protect, adminCheck, async (req, res) => {
 });
 
 // Approve a submitted testimony so it appears on the site and in the app
-router.patch("/:id/approve", protect, adminCheck, async (req, res) => {
+router.patch("/:id/approve", protect, requirePermission("testimonials"), async (req, res) => {
   try {
     const testimonial = await Testimonial.findByIdAndUpdate(
       req.params.id,
@@ -79,7 +79,7 @@ router.patch("/:id/approve", protect, adminCheck, async (req, res) => {
 });
 
 // Delete testimonial
-router.delete("/:id", protect, adminCheck, async (req, res) => {
+router.delete("/:id", protect, requirePermission("testimonials"), async (req, res) => {
   try {
     const deleted = await Testimonial.findByIdAndDelete(req.params.id);
     if (deleted) await resolveAdminNotifications(deleted._id, "Testimonial");

@@ -1,6 +1,6 @@
 import express from "express";
 import { PrayerRequest } from "../../models/prayerRequest.model.js";
-import protect, { adminCheck } from "../../middlewares/auth.middleware.js";
+import protect, { requirePermission } from "../../middlewares/auth.middleware.js";
 import { resolveAdminNotifications } from "../../utils/notify.js";
 
 const router = express.Router();
@@ -22,7 +22,7 @@ const router = express.Router();
   approved. A private request never enters that queue, and the count is of the
   whole queue, not just the page being looked at.
 */
-router.get("/", protect, adminCheck, async (req, res) => {
+router.get("/", protect, requirePermission("prayer_requests"), async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 25));
@@ -66,7 +66,7 @@ router.get("/", protect, adminCheck, async (req, res) => {
   is not found. That guarantee is the reason the sender's choice is worth
   asking for.
 */
-router.patch("/:id/approve", protect, adminCheck, async (req, res) => {
+router.patch("/:id/approve", protect, requirePermission("prayer_requests"), async (req, res) => {
   try {
     const prayer = await PrayerRequest.findOneAndUpdate(
       { _id: req.params.id, visibility: "public" },
@@ -92,7 +92,7 @@ router.patch("/:id/approve", protect, adminCheck, async (req, res) => {
 });
 
 /* Take a published request back off the wall without deleting it. */
-router.patch("/:id/unapprove", protect, adminCheck, async (req, res) => {
+router.patch("/:id/unapprove", protect, requirePermission("prayer_requests"), async (req, res) => {
   try {
     const prayer = await PrayerRequest.findByIdAndUpdate(
       req.params.id,
@@ -111,7 +111,7 @@ router.patch("/:id/unapprove", protect, adminCheck, async (req, res) => {
   }
 });
 
-router.delete("/:id", protect, adminCheck, async (req, res) => {
+router.delete("/:id", protect, requirePermission("prayer_requests"), async (req, res) => {
   try {
     const deleted = await PrayerRequest.findByIdAndDelete(req.params.id);
     if (deleted) await resolveAdminNotifications(deleted._id, "PrayerRequest");

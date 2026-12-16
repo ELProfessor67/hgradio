@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
+import { isActiveTeamMember, isSuperAdmin, PERMISSION_KEYS } from "../utils/adminPermissions.js";
 
 const protect = (req, res, next) => {
   let token;
@@ -35,33 +36,61 @@ const protect = (req, res, next) => {
 export default protect;
 
 
-export const adminCheck = async (req, res, next) => {
+/*
+  Admin access, in three strengths. Each one reads the account fresh from the
+  database, so removing a permission or disabling a team member takes effect
+  on their next request, not when their 30-day token runs out.
+
+  adminCheck            super admin only. Team members are refused, so any
+                        route not opened on purpose stays closed to them.
+  requirePermission(k)  super admin, or an active team member holding any of
+                        the listed permission keys.
+  staffCheck            super admin or any active team member (the shared
+                        bits of the panel, like the notification bell).
+
+  All three leave the account's access on req.staff:
+  { isSuper, permissions }.
+*/
+const loadStaff = async (req, res) => {
+  const userId = req.user?.id;
+  if (!userId) {
+    res.status(401).json({ success: false, message: "Unauthorized: No user ID found" });
+    return null;
+  }
+  const user = await User.findById(userId).select("role isTeamMember permissions teamActive").lean();
+  if (!user || user.role !== "Admin") {
+    res.status(403).json({ success: false, message: "Forbidden: Admin access only" });
+    return null;
+  }
+  const isSuper = isSuperAdmin(user);
+  if (!isSuper && !isActiveTeamMember(user)) {
+    res.status(403).json({ success: false, message: "Your team access has been turned off. Ask the admin to turn it back on." });
+    return null;
+  }
+  req.staff = { isSuper, permissions: isSuper ? PERMISSION_KEYS : user.permissions || [] };
+  return req.staff;
+};
+
+const guard = (allow) => async (req, res, next) => {
   try {
-    const userId = req.user?.id;
-
-    if (!userId) {
-      return res.status(401).json({
-        success: false,
-        message: "Unauthorized: No user ID found",
-      });
-    }
-
-    const user = await User.findById(userId);
-
-    if (!user || user.role !== "Admin") {
+    const staff = await loadStaff(req, res);
+    if (!staff) return;
+    if (!allow(staff)) {
       return res.status(403).json({
         success: false,
-        message: "Forbidden: Admin access only",
+        message: "You don't have permission for this section. Ask the admin to give you access.",
       });
     }
-
-    // User is an admin
     next();
   } catch (err) {
-    console.error("adminCheck error:", err);
-    res.status(500).json({
-      success: false,
-      message: "Server error during admin check",
-    });
+    console.error("admin access check error:", err);
+    res.status(500).json({ success: false, message: "Server error during admin check" });
   }
 };
+
+export const adminCheck = guard((staff) => staff.isSuper);
+
+export const staffCheck = guard(() => true);
+
+export const requirePermission = (...keys) =>
+  guard((staff) => staff.isSuper || keys.some((k) => staff.permissions.includes(k)));

@@ -45,6 +45,12 @@ export const loginAdmin = async (req, res) => {
       return res.status(400).send({ error: "Invalid credentials" });
     }
 
+    // A team member whose access was turned off can't sign in. Checked after
+    // the password so this message never confirms an account to a stranger.
+    if (user.isTeamMember && user.teamActive === false) {
+      return res.status(403).send({ error: "Your team access has been turned off. Ask the admin to turn it back on." });
+    }
+
     const token = generateToken(user._id);
 
     const { password: _, ...userData } = user._doc;

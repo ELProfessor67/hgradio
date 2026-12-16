@@ -16,6 +16,8 @@ import { toast } from "sonner";
 import { FaMoneyBillWave, FaCommentDots, FaGift, FaMoneyCheckAlt, FaPrayingHands, FaBalanceScale, FaFileImport, FaTrophy } from "react-icons/fa";
 import { MdOutlineLibraryMusic } from "react-icons/md";
 import { IoNotificationsSharp } from "react-icons/io5";
+import { RiTeamFill } from "react-icons/ri";
+import { canOpenSection, isTeamMember, sectionOf } from "@/utils/adminPermissions";
 
 interface SidebarProps {
   id: string;
@@ -25,7 +27,7 @@ interface SidebarProps {
 
 const Sidebar = ({ id, isOpenSidebar, setIsOpenSidebar }: SidebarProps) => {
 
-  const { logout } = useData()
+  const { logout, userData } = useData()
   const router = useRouter()
   const currentPath = usePathname() ?? "";
 
@@ -114,8 +116,17 @@ const Sidebar = ({ id, isOpenSidebar, setIsOpenSidebar }: SidebarProps) => {
       name: "Prayer Requests",
       icon: <FaPrayingHands />,
       path: `/admin-panel/${id}/prayer-requests`,
+    },
+    {
+      name: "Team",
+      icon: <RiTeamFill />,
+      path: `/admin-panel/${id}/team`,
     }
   ];
+
+  // A team member sees only the sections they were given (plus the shared
+  // ones); the super admin sees everything. The backend enforces the same.
+  const visibleItems = items1.filter((item) => canOpenSection(userData, sectionOf(item.path)));
 
   const items2 = [
     {
@@ -150,7 +161,7 @@ const Sidebar = ({ id, isOpenSidebar, setIsOpenSidebar }: SidebarProps) => {
                 <div className=" text-second text-[1.8rem]  ">
                   <PiStudentBold />
                 </div>
-                <span className=" text-[1.5rem] font-medium ">Radio Station</span>
+                <span className=" text-[1.5rem] font-medium ">{isTeamMember(userData) ? "Team Panel" : "Radio Station"}</span>
               </div>
               <div
                 onClick={() => setIsOpenSidebar(!isOpenSidebar)}
@@ -167,7 +178,7 @@ const Sidebar = ({ id, isOpenSidebar, setIsOpenSidebar }: SidebarProps) => {
             <div className=" px-4 pt-8 space-y-3 ">
               <div className=" text-second px-4 ">Main Menu</div>
               <div className=" space-y-2 ">
-                {items1.map((item, idx) => (
+                {visibleItems.map((item, idx) => (
                   <Link
                     href={item.path}
                     onClick={() => {

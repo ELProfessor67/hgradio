@@ -42,6 +42,14 @@ const userSchema = new mongoose.Schema(
     genre: { type: String, default: "" },
     description: { type: String, default: "" },
     role: { type: String, enum: ["Admin", "User"], default: "User" },
+    // Admin-panel team. A team member keeps role "Admin" (so the panel login
+    // and layout let them in) but `isTeamMember` limits them to the sections
+    // in `permissions` (keys from utils/adminPermissions.js). An Admin without
+    // this flag is a super admin and sees everything, as before.
+    isTeamMember: { type: Boolean, default: false },
+    permissions: { type: [String], default: [] },
+    teamActive: { type: Boolean, default: true },
+    teamAddedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     // Account type inside "User" role
     accountType: { type: String, enum: ["buyer", "seller"], default: "buyer" },
     // Seller admin approval (required to add albums)
