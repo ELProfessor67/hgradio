@@ -11,6 +11,36 @@ import { computeStandings, winnersFromStandings, isTracked } from "../../utils/r
 
 const bad = (res, message) => res.status(400).json({ success: false, message });
 
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/*
+  GET /api/admin/reward-campaigns/user-search?q=&audience=artist|all
+
+  The "add a winner by hand" picker. It returns only what the picker shows, so
+  a team member with the Rewards permission can find a winner without being
+  given the full user list (balances, purchases, contracts, addresses). Admin
+  and team accounts are never returned: they can't win.
+*/
+export const searchRewardUsers = async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim().slice(0, 100);
+    if (q.length < 2) return res.status(200).json({ success: true, users: [] });
+
+    const rx = { $regex: escapeRegex(q), $options: "i" };
+    const filter = { role: "User", $or: [{ name: rx }, { email: rx }, { username: rx }] };
+    if (req.query.audience === "artist") filter.accountType = "seller";
+
+    const users = await User.find(filter)
+      .select("_id name email username accountType")
+      .sort({ name: 1 })
+      .limit(8)
+      .lean();
+    return res.status(200).json({ success: true, users });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Search failed", error: error.message });
+  }
+};
+
 // Field names as the admin sees them in the form
 const FIELD_LABEL = {
   title: "title",

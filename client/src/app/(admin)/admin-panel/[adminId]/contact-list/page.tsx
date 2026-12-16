@@ -70,7 +70,8 @@ const Page = () => {
           process.env.NEXT_PUBLIC_BACKEND_URL
         }/api/contact?search=${encodeURIComponent(
           debouncedSearchQuery
-        )}&page=${page}&limit=${LIMIT}&type=${type}`
+        )}&page=${page}&limit=${LIMIT}&type=${type}`,
+        { headers: { Authorization: `Bearer ${userData?.token}` } }
       );
 
       const data = await res.json();
@@ -92,7 +93,7 @@ const Page = () => {
   useEffect(() => {
     fetchContacts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearchQuery, page, type]);
+  }, [debouncedSearchQuery, page, type, userData?.token]);
 
   const handleDelete = async () => {
     try {

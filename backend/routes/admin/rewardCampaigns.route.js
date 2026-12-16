@@ -2,6 +2,7 @@ import express from "express";
 import protect, { requirePermission } from "../../middlewares/auth.middleware.js";
 import {
   getRewardMetrics,
+  searchRewardUsers,
   listCampaigns,
   getCampaign,
   createCampaign,
@@ -18,6 +19,8 @@ import {
 const router = express.Router();
 
 router.get("/metrics", protect, requirePermission("rewards"), getRewardMetrics);
+// Must precede "/:id" so "user-search" is not read as a campaign id.
+router.get("/user-search", protect, requirePermission("rewards"), searchRewardUsers);
 router.get("/", protect, requirePermission("rewards"), listCampaigns);
 router.post("/", protect, requirePermission("rewards"), createCampaign);
 router.get("/:id", protect, requirePermission("rewards"), getCampaign);

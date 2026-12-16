@@ -300,6 +300,17 @@ export const adminDeleteAlbum = async (req, res) => {
     }
 
     const buyerCount = await User.countDocuments({ "purchasedAlbums.album": album._id });
+
+    // Deleting a bought album also takes it out of the buyers' libraries,
+    // which erases purchase history. Only the super admin can do that; a team
+    // member with album access can remove only albums nobody has bought.
+    if (buyerCount > 0 && !req.staff?.isSuper) {
+      return res.status(403).json({
+        success: false,
+        message: `${buyerCount} listener${buyerCount === 1 ? " has" : "s have"} bought "${album.title}", so only the main admin can remove it. Ask the admin if it needs to go.`,
+      });
+    }
+
     if (buyerCount > 0 && !force) {
       return res.status(409).json({
         success: false,

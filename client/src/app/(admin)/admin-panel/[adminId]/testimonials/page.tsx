@@ -80,14 +80,16 @@ const Page = () => {
      entries awaiting approval, which are exactly the ones needing attention. */
 
   const fetchSubmitted = useCallback(async () => {
+    if (!userData?.token) return;
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/contact?type=testimony&limit=50`
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/contact?type=testimony&limit=50`,
+        { headers: { Authorization: `Bearer ${userData.token}` } }
       );
       const data = await res.json();
       if (res.ok) setSubmitted(data.data || []);
     } catch { /* section just stays empty */ }
-  }, []);
+  }, [userData?.token]);
 
   /* "[TESTIMONY]\nFrom: Bay area USA\n\n<body>" -> its parts */
   const parseSubmitted = (comment: string) => {

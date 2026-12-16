@@ -130,15 +130,17 @@ export default function CampaignDetail({
       setHits([]);
       return;
     }
-    const role = c?.audience === "artist" ? "artist" : "all";
+    const audience = c?.audience === "artist" ? "artist" : "all";
     const t = setTimeout(async () => {
       try {
+        // Rewards-only search: returns just the fields shown here, never
+        // admin accounts, so team members aren't handed the full user list.
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/admin/users?role=${role}&limit=8&q=${encodeURIComponent(q.trim())}`,
+          `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/admin/reward-campaigns/user-search?audience=${audience}&q=${encodeURIComponent(q.trim())}`,
           { headers }
         );
         const data = await res.json();
-        if (res.ok) setHits((data.users || []).filter((u: any) => u.role !== "Admin"));
+        if (res.ok) setHits(data.users || []);
       } catch {
         /* search just shows nothing */
       }

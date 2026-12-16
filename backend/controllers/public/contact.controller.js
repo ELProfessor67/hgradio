@@ -70,12 +70,16 @@ const ANY_TAGGED = /^\[TESTIMONY\]|^\[PRAYER REQUEST\]|^\[GREETING \/ SHOUT-OUT\
 
 const UNTAGGED = { comment: { $not: ANY_TAGGED } };
 
+/* A team member (Testimonials permission) may only touch testimony messages;
+   the super admin sees every kind. req.staff is set by the route's guard. */
+const testimonyOnly = (req) => !req.staff?.isSuper;
+
 export const getAllContact = async (req, res) => {
   try {
     const search = req.query.search || "";
-    const type = String(req.query.type || "");
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
+    const type = testimonyOnly(req) ? "testimony" : String(req.query.type || "");
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
     const skip = (page - 1) * limit;
 
     const filter = {};
@@ -113,14 +117,16 @@ export const getAllContact = async (req, res) => {
       ]),
     ]);
 
-    const typeCounts = {
-      testimony: counts[0],
-      prayer: counts[1],
-      greeting: counts[2],
-      guestbook: counts[3],
-      other: counts[4],
-      all: counts[5],
-    };
+    const typeCounts = testimonyOnly(req)
+      ? { testimony: counts[0] }
+      : {
+          testimony: counts[0],
+          prayer: counts[1],
+          greeting: counts[2],
+          guestbook: counts[3],
+          other: counts[4],
+          all: counts[5],
+        };
     const contact = await Contact.find(filter)
       .sort({ createdAt: -1 })
       .skip(skip)
@@ -143,7 +149,12 @@ export const deleteContact = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const deletedContact = await Contact.findByIdAndDelete(id);
+    // A team member can delete testimony messages only; anything else reads
+    // as not found to them.
+    const filter = testimonyOnly(req)
+      ? { _id: id, comment: { $regex: TYPE_PREFIX.testimony } }
+      : { _id: id };
+    const deletedContact = await Contact.findOneAndDelete(filter);
 
     if (!deletedContact) {
       return res
