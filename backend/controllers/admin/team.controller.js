@@ -14,6 +14,17 @@ const TEAM_FIELDS = "name email permissions teamActive teamAddedBy createdAt upd
 const MIN_PASSWORD = 8;
 const MAX_NAME = 80;
 
+// Same rule as the admin login form (client/src/app/(admin)/admin-login),
+// which refuses to send anything weaker: a password that passes here but
+// fails there would leave the member unable to sign in.
+const passwordProblem = (password) => {
+  if (password.length < MIN_PASSWORD) return `The password must be at least ${MIN_PASSWORD} characters.`;
+  if (!/[A-Z]/.test(password)) return "The password must include at least one uppercase letter.";
+  if (!/\d/.test(password)) return "The password must include at least one number.";
+  if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) return "The password must include at least one special character, like ! or @.";
+  return "";
+};
+
 const teamFilter = { role: "Admin", isTeamMember: true };
 
 const shape = (u) => ({
@@ -58,7 +69,7 @@ export const createTeamMember = async (req, res) => {
     if (!name) return bad(res, "Enter the team member's name.");
     if (name.length > MAX_NAME) return bad(res, `The name can be at most ${MAX_NAME} characters.`);
     if (!/^\S+@\S+\.\S+$/.test(email)) return bad(res, "Enter a valid email address.");
-    if (password.length < MIN_PASSWORD) return bad(res, `The password must be at least ${MIN_PASSWORD} characters.`);
+    if (passwordProblem(password)) return bad(res, passwordProblem(password));
     if (permissions.length === 0) return bad(res, "Give the team member at least one permission.");
 
     const taken = await User.findOne({ email }).collation({ locale: "en", strength: 2 }).select("_id").lean();
@@ -117,7 +128,7 @@ export const updateTeamMember = async (req, res) => {
     }
     if (body.password !== undefined && body.password !== "") {
       const password = String(body.password);
-      if (password.length < MIN_PASSWORD) return bad(res, `The password must be at least ${MIN_PASSWORD} characters.`);
+      if (passwordProblem(password)) return bad(res, passwordProblem(password));
       member.password = password; // hashed by the model's pre-save hook
     }
 

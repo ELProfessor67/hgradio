@@ -20,6 +20,16 @@ import { ADMIN_PERMISSIONS, PermissionKey } from "@/utils/adminPermissions";
 const API = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/admin/team`;
 const MIN_PASSWORD = 8;
 
+// Same rule as the admin login form, which refuses anything weaker: a
+// password that passed here but failed there would lock the member out.
+const passwordProblem = (password: string) => {
+  if (password.length < MIN_PASSWORD) return `be at least ${MIN_PASSWORD} characters`;
+  if (!/[A-Z]/.test(password)) return "include an uppercase letter";
+  if (!/\d/.test(password)) return "include a number";
+  if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) return "include a special character, like ! or @";
+  return "";
+};
+
 const ok = (msg: string) => toast.success(msg, { style: { background: "green", color: "white" } });
 const fail = (msg: string) => toast.error(msg, { style: { background: "red", color: "white" } });
 
@@ -122,9 +132,8 @@ const Page = () => {
   const formError = (() => {
     if (!form.name.trim()) return "Enter a name.";
     if (!editing && !/^\S+@\S+\.\S+$/.test(form.email.trim())) return "Enter a valid email.";
-    if (!editing && form.password.length < MIN_PASSWORD) return `Password must be at least ${MIN_PASSWORD} characters.`;
-    if (editing && form.password && form.password.length < MIN_PASSWORD)
-      return `New password must be at least ${MIN_PASSWORD} characters.`;
+    if ((!editing || form.password) && passwordProblem(form.password))
+      return `${editing ? "New password" : "Password"} must ${passwordProblem(form.password)}.`;
     if (form.permissions.length === 0) return "Tick at least one section.";
     return "";
   })();
@@ -301,7 +310,7 @@ const Page = () => {
                     autoComplete="new-password"
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    placeholder={`At least ${MIN_PASSWORD} characters`}
+                    placeholder={`${MIN_PASSWORD}+ characters, with A-Z, 0-9 and a symbol`}
                     className={inputCls}
                   />
                   <p className="text-xs text-gray-500 mt-1">Share it with them privately. They sign in at the admin login page.</p>
