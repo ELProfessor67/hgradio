@@ -1,4 +1,3 @@
-import type { KeyboardEvent } from "react";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 /*
@@ -210,17 +209,18 @@ export const adsApi = async <T = any>(url: string, token: string | undefined, in
   Props that let a clickable table row open with the keyboard too
   (Tab to it, then Enter or Space).
 */
-export const rowOpener = (open: () => void, label: string) => ({
-  onClick: open,
-  tabIndex: 0,
-  "aria-label": label,
-  onKeyDown: (e: KeyboardEvent) => {
-    if (e.target !== e.currentTarget) return;
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      open();
-    }
+// A mouse click anywhere on a row opens it. Keyboard and screen-reader users
+// get a real button in the row's first cell (rowButton), so the row itself
+// isn't a focus stop with no role.
+export const rowOpener = (open: () => void) => ({ onClick: open });
+export const rowButton = (open: () => void, id: string) => ({
+  type: "button" as const,
+  "data-ad-row": id,
+  onClick: (e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    open();
   },
+  className: "text-left hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-second",
 });
 
 /*

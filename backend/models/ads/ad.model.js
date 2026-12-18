@@ -103,6 +103,8 @@ const adSchema = new mongoose.Schema(
 
 adSchema.index({ status: 1, startAt: 1, endAt: 1 });
 adSchema.index({ advertiser: 1, createdAt: -1 });
+// the card-testing limits count recent attempts on every payment
+adSchema.index({ "payments.at": 1 });
 
 const Ad = mongoose.model("Ad", adSchema);
 export default Ad;

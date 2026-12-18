@@ -232,16 +232,17 @@ export const saveMine = handle(async (req, res) => {
 });
 
 /*
-  DELETE /api/user/ads/:id: a draft nothing was charged for is deleted. A
-  draft whose payments were all refunded in full is hidden from the advertiser
-  but kept, because money went in and out on it.
+  DELETE /api/user/ads/:id: a draft with no card attempts at all is deleted.
+  One with attempts (declined ones, or payments refunded in full) is hidden
+  from the advertiser but kept: money moved on it, and declined attempts are
+  what the card-testing limits count, so deleting them would reset those.
 */
 export const deleteMine = handle(async (req, res) => {
   const ad = await findMine(req);
   const settled = ad.payments.every((p) => p.status === "failed" || (p.status === "paid" && (p.refunded || 0) >= p.amount));
   if (ad.status !== "draft" || !settled) throw new AdError("Only unpaid or fully refunded drafts can be deleted.", 409);
   const lockFree = { $or: [{ payingSince: null }, { payingSince: { $lt: new Date(Date.now() - PAY_LOCK_MS) } }] };
-  if (ad.payments.some((p) => p.status === "paid")) {
+  if (ad.payments.length) {
     const done = await Ad.updateOne(
       { _id: ad._id, status: "draft", archived: { $ne: true }, updatedAt: ad.updatedAt, ...lockFree },
       {
@@ -252,12 +253,7 @@ export const deleteMine = handle(async (req, res) => {
     if (!done.modifiedCount) throw new AdError("This ad just changed. Reload to see it.", 409);
     return res.json({ success: true });
   }
-  const done = await Ad.deleteOne({
-    _id: ad._id,
-    status: "draft",
-    "payments.status": { $nin: ["paid", "held", "pending"] },
-    ...lockFree,
-  });
+  const done = await Ad.deleteOne({ _id: ad._id, status: "draft", payments: { $size: 0 }, ...lockFree });
   if (!done.deletedCount) throw new AdError("This ad just changed. Reload to see it.", 409);
   res.json({ success: true });
 });
@@ -281,12 +277,16 @@ const charging = new Set();
   address (accounts are free, so a script could make many), or the whole
   station (many addresses at once).
 */
+const chargingIps = new Set();
+let lastPauseAlert = 0;
+
 const declinesLastHour = async (match = {}, payment = {}) => {
   const since = new Date(Date.now() - 60 * 60 * 1000);
   const [r] = await Ad.aggregate([
     { $match: { ...match, "payments.at": { $gte: since } } },
     { $unwind: "$payments" },
-    { $match: { "payments.status": "failed", "payments.at": { $gte: since }, ...payment } },
+    // in progress counts too: many charges started at once can't all slip under
+    { $match: { "payments.status": { $in: ["failed", "pending"] }, "payments.at": { $gte: since }, ...payment } },
     { $count: "n" },
   ]);
   return r?.n || 0;
@@ -314,6 +314,17 @@ const payOnce = async (req, res, user, config) => {
   if (draft.payments.filter((p) => p.status === "failed").length >= MAX_DECLINES_PER_AD)
     throw new AdError("This ad has had too many declined payments. Please contact us to go ahead.", 429);
   const ip = ipHash(clientIp(req));
+  // one charge at a time from one address too (many free accounts at once)
+  if (chargingIps.has(ip)) throw new AdError("Another payment from your connection is in progress. Please wait a moment and try again.", 409);
+  chargingIps.add(ip);
+  try {
+    return await payChecked(req, res, user, config, draft, ip);
+  } finally {
+    chargingIps.delete(ip);
+  }
+};
+
+const payChecked = async (req, res, user, config, draft, ip) => {
   const [mine, fromHere, everywhere] = await Promise.all([
     declinesLastHour({ advertiser: user._id }),
     declinesLastHour({}, { "payments.ip": ip }),
@@ -323,6 +334,16 @@ const payOnce = async (req, res, user, config) => {
     throw new AdError("Too many declined card attempts. Please check your card details and try again in an hour.", 429);
   if (everywhere >= MAX_DECLINES_SITE_HOUR) {
     console.error(`[ads] card payments paused: ${everywhere} declines in the last hour`);
+    // tell the team, once an hour at most
+    if (Date.now() - lastPauseAlert > 60 * 60 * 1000) {
+      lastPauseAlert = Date.now();
+      notifyAdmin({
+        type: "ad_submitted",
+        title: "Ad card payments paused",
+        message: `${everywhere} declined or unfinished card attempts in the last hour, so new ad payments are paused for now (they resume on their own). This usually means someone is testing stolen cards. Check Authorize.Net.`,
+        requiresAction: true,
+      }).catch(() => {});
+    }
     throw new AdError("Card payments are paused for a short while. Please try again in an hour.", 503);
   }
   checkComplete(draft);

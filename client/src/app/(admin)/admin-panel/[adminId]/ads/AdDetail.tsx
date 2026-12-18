@@ -85,6 +85,8 @@ export default function AdDetail({ id, token, onClose }: { id: string; token?: s
       load();
     } catch (e: any) {
       fail(e.message);
+      // someone else acted first: show the ad as it is now
+      if (e.status === 409) load();
     } finally {
       setBusy(false);
     }
@@ -212,7 +214,8 @@ export default function AdDetail({ id, token, onClose }: { id: string; token?: s
           {ad.payments.length > 0 && (
             <div className="mt-4">
               <div className="text-xs font-medium text-gray-300 mb-1">Payments</div>
-              <table className="w-full text-xs">
+              <div className="overflow-x-auto">
+              <table className="w-full text-xs min-w-[480px]">
                 <tbody>
                   {ad.payments.map((p, i) => (
                     <tr key={i} className="border-t border-white/5">
@@ -225,6 +228,7 @@ export default function AdDetail({ id, token, onClose }: { id: string; token?: s
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
         </Card>

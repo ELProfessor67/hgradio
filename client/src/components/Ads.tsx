@@ -48,7 +48,8 @@ const Viewed = ({ ad, placement, children }: { ad: ServedAd; placement: Placemen
       }, 1000);
     };
     const io = new IntersectionObserver(
-      ([entry]) => {
+      (entries) => {
+        const entry = entries[entries.length - 1]; // the newest: a fast scroll can bring in and out at once
         // 0.49: a browser may report 0.4999 at the half-way crossing
         onScreen = entry.intersectionRatio >= 0.49;
         check();

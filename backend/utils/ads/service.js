@@ -156,9 +156,11 @@ const cloudinaryOk = (url) => {
     u.host === "res.cloudinary.com" &&
     !u.username && !u.password && !u.search && !u.hash &&
     !/%(2e|2f|5c)/i.test(url) && // encoded "." "/" "\" a server might decode later
-    // A plain upload path only: no ":" or ",", which transformations need to
-    // lay an image fetched from another site over the approved one (l_fetch:...)
-    new RegExp(`^${CLOUD_PATH}(image|video)/upload/(v\\d+/)?[\\w\\-./]+$`).test(u.pathname)
+    // The version straight after "upload/", as every upload's secure_url has
+    // it: no transformation can sit there (l_fetch:... would lay an image from
+    // another site over the approved one), and anything after it is the file's
+    // own name, which may keep spaces, brackets or accents from the original.
+    new RegExp(`^${CLOUD_PATH}(image|video)/upload/v\\d+/[^/]`).test(u.pathname)
   );
 };
 const mediaOk = (url, { house = false } = {}) =>
@@ -270,12 +272,22 @@ export const quote = (config, { package: pkg, startDate, endDate }, now = new Da
 /* ───────────────────────── completeness ───────────────────────── */
 
 // Everything an ad needs before it can be paid for or sent for review
+// What a media address really is: Cloudinary says so in its path, the site's own files by extension
+const mediaKind = (url = "") => {
+  const m = /\/(image|video)\/upload\//.exec(url);
+  if (m) return m[1];
+  if (/\.(mp4|webm)$/i.test(url)) return "video";
+  if (/\.(jpe?g|png|webp|gif)$/i.test(url)) return "image";
+  return "";
+};
+
 export const checkComplete = (ad, { house = false } = {}) => {
   const problems = [];
   if (!TEMPLATES.includes(ad.template)) problems.push("Pick a template.");
   if (!ad.mediaUrl) problems.push(ad.template === "video" ? "Upload the video." : "Upload the image.");
   else if (ad.template === "video" && ad.mediaType !== "video") problems.push("The Video template needs a video file.");
   else if (ad.template !== "video" && ad.mediaType !== "image") problems.push("This template needs an image.");
+  else if (mediaKind(ad.mediaUrl) && mediaKind(ad.mediaUrl) !== ad.mediaType) problems.push("The uploaded file isn't the right kind for this template. Upload it again.");
   if (ad.template !== "video" && !ad.headline) problems.push("Add a headline.");
   if (ad.template === "spotlight" && !ad.body) problems.push("Add the 2 lines of text.");
   const needsButton = ad.template !== "video";

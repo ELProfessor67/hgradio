@@ -83,7 +83,8 @@ export const listAds = handle(async (req, res) => {
 // GET /api/admin/ads/summary: counts for the status cards
 export const summary = handle(async (req, res) => {
   const keys = ["pending_review", "approved", "running", "paused", "rejected", "ended", "draft"];
-  const counts = await Promise.all(keys.map((k) => Ad.countDocuments({ isHouse: false, ...statusQuery(k) })));
+  // drafts the advertiser removed (kept for records) don't count as drafts
+  const counts = await Promise.all(keys.map((k) => Ad.countDocuments({ isHouse: false, ...(k === "draft" ? { archived: { $ne: true } } : {}), ...statusQuery(k) })));
   // any held payment waiting for a decision, in review or already rejected
   const held = await Ad.countDocuments({ isHouse: false, paymentStatus: "held" });
   res.json({ success: true, counts: Object.fromEntries(keys.map((k, i) => [k, counts[i]])), heldPayments: held });

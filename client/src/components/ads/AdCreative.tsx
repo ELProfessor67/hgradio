@@ -87,7 +87,9 @@ export default function AdCreative({
     inner = (
       <div className="relative w-full h-full bg-black">
         {ad.mediaUrl ? (
-          <video key={reduce ? "still" : "play"} src={ad.mediaUrl} autoPlay={!reduce} controls={reduce} muted loop playsInline className="w-full h-full object-cover" />
+          // Less motion asked for: the first frame only. No controls: the whole ad is
+          // a link, so a play button inside it would open the advertiser's site.
+          <video key={reduce ? "still" : "play"} src={ad.mediaUrl} autoPlay={!reduce} preload={reduce ? "metadata" : "auto"} muted loop playsInline className="w-full h-full object-cover" />
         ) : (
           <Empty text="Video" />
         )}

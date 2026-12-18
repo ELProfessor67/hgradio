@@ -126,6 +126,7 @@ export default function Editor({
   const [countrySearch, setCountrySearch] = useState("");
   const [card, setCard] = useState({ cardNumber: "", expiryMonth: "", expiryYear: "", cvv: "" });
   const [paying, setPaying] = useState(false);
+  const [unsure, setUnsure] = useState(false); // a payment may have gone through and we couldn't check
   const countries = useMemo(() => COUNTRIES(), []);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -150,17 +151,30 @@ export default function Editor({
     }
   };
 
-  const save = async (s = step) => {
+  // The saved ad, or null if the save failed
+  const save = async (s = step): Promise<Ad | null> => {
     const body = payloadFor(s);
-    if (!Object.keys(body).length) return true;
+    if (!Object.keys(body).length) return ad;
     setSaving(true);
     try {
       const d = await adsApi<{ ad: Ad }>(`${USER_ADS_API}/${ad._id}`, token, { method: "PUT", body });
       onChange(d.ad);
-      return true;
+      // The server may move the dates (a start day that has just passed
+      // becomes today): show what it saved, so the price matches
+      if ("startDate" in body && d.ad.startAt) {
+        setF((p) => ({
+          ...p,
+          startDate: isoDay(d.ad.startAt) || p.startDate,
+          endDate: p.package === "custom" && d.ad.endAt ? isoDay(lastDay(d.ad.endAt)) || p.endDate : p.endDate,
+        }));
+      }
+      return d.ad;
     } catch (e: any) {
       fail(e.message);
-      return false;
+      // Changed elsewhere (paid in another tab, a payment being checked):
+      // reload, which shows it read-only instead of a form that can't save
+      if (e.status === 409) await onReload();
+      return null;
     } finally {
       setSaving(false);
     }
@@ -232,11 +246,21 @@ export default function Editor({
 
   const pay = async () => {
     // Save every step first, so the server charges for exactly what Review shows
+    let saved: Ad | null = ad;
     for (const s of [0, 1, 2, 3, 4]) {
-      if (!(await save(s))) {
+      saved = await save(s);
+      if (!saved) {
         setStep(s); // show the step that needs fixing
+        moved.current = true;
         return;
       }
+    }
+    // What was just saved is priced on the server. If that isn't the total on
+    // screen (prices changed, or the start day moved), show it, charge nothing.
+    if (!paidAlready && saved.price != null && price != null && Math.round(saved.price * 100) !== Math.round(price * 100)) {
+      await onReloadConfig?.().catch(() => {});
+      fail(`The price is now ${money(saved.price)}. Check the new total and pay again.`);
+      return;
     }
     setPaying(true);
     try {
@@ -252,7 +276,7 @@ export default function Editor({
       });
       setCard({ cardNumber: "", expiryMonth: "", expiryYear: "", cvv: "" });
       onChange(d.ad); // paid: the page shows it in review straight away, no Pay button
-      ok(d.held ? "Paid. Your card payment is being checked, then our team reviews your ad." : "Paid. Your ad is with our team for review.");
+      ok(d.held ? "Your card payment is being checked. Once it's confirmed, our team reviews your ad." : "Paid. Your ad is with our team for review.");
       onSubmitted();
     } catch (e: any) {
       /*
@@ -273,7 +297,11 @@ export default function Editor({
         const fresh = await onReload();
         if (fresh && fresh.status === "draft" && !fresh.paymentPending)
           fail(`Nothing was charged. ${e.status ? e.message : "The connection dropped."} You can try again.`);
-        else fail("We couldn't confirm your payment. We're checking it now; please don't pay again.");
+        else {
+          fail("We couldn't confirm your payment. We're checking it now; please don't pay again.");
+          // couldn't even reload: no Pay button until the page shows what happened
+          if (!fresh) setUnsure(true);
+        }
       }
     } finally {
       setPaying(false);
@@ -573,7 +601,12 @@ export default function Editor({
                       <input className={inputCls} inputMode="numeric" autoComplete="cc-csc" maxLength={4} value={card.cvv} onChange={(e) => setCard({ ...card, cvv: e.target.value.replace(/\D/g, "") })} />
                     </Field>
                   </div>
-                  <button type="button" className={btn.primary} onClick={pay} disabled={paying || saving || price == null}>
+                  {unsure && (
+                    <p className="text-sm text-amber-300">
+                      We couldn&apos;t check whether your payment went through. Reload this page before trying again.
+                    </p>
+                  )}
+                  <button type="button" className={btn.primary} onClick={pay} disabled={paying || saving || unsure || price == null}>
                     {paying ? "Paying…" : `Pay ${money(price)} and send for review`}
                   </button>
                   <p className="text-xs text-gray-500">If our team doesn&apos;t approve the ad, you can fix it and send it again without paying twice.</p>

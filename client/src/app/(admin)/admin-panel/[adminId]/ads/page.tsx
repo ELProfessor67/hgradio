@@ -10,7 +10,7 @@ import { btn, inputAuto, inputCls } from "@/components/rights/ui";
 import { fail } from "@/utils/rights";
 import AdBadge from "@/components/ads/AdBadge";
 import LoadError from "@/components/ads/LoadError";
-import { ADMIN_ADS_API, Ad, PAYMENT_LABEL, STATUS_LABEL, TEMPLATES, adsApi, fmtUtcDay, lastDay, money, rowOpener } from "@/utils/ads";
+import { ADMIN_ADS_API, Ad, PAYMENT_LABEL, STATUS_LABEL, TEMPLATES, adsApi, fmtUtcDay, lastDay, money, rowButton, rowOpener } from "@/utils/ads";
 import AdDetail from "./AdDetail";
 import HouseAds from "./HouseAds";
 import AdsSettings from "./AdsSettings";
@@ -112,14 +112,21 @@ function AdsAdmin() {
     lastOpened.current = id;
     setViewing(id);
   };
+  // The list (or Results) reloads after closing, so the row may take a moment
+  // to come back. If it never does (approved out of the queue), the heading.
   useEffect(() => {
     if (viewing || !lastOpened.current) return;
-    const row = document.querySelector<HTMLElement>(`[data-ad-row="${lastOpened.current}"]`);
-    if (row) {
-      row.focus();
+    const id = lastOpened.current;
+    let tries = 0;
+    const t = setInterval(() => {
+      const row = document.querySelector<HTMLElement>(`[data-ad-row="${id}"]`);
+      if (!row && ++tries < 30) return;
+      clearInterval(t);
       lastOpened.current = null;
-    }
-  });
+      (row || document.querySelector<HTMLElement>("[data-ads-heading]"))?.focus();
+    }, 100);
+    return () => clearInterval(t);
+  }, [viewing]);
 
   const closeDetail = () => {
     setViewing(null);
@@ -127,12 +134,13 @@ function AdsAdmin() {
     if (focus) router.replace(pathname);
     load();
   };
-  if (viewing) return <AdDetail id={viewing} token={token} onClose={closeDetail} />;
+  // keyed: a different ad starts with a clean form, nothing typed for the last one
+  if (viewing) return <AdDetail key={viewing} id={viewing} token={token} onClose={closeDetail} />;
 
   return (
     <div className="text-white">
       <div className="mb-6">
-        <h2 className="text-2xl font-semibold flex items-center gap-2"><FaBullhorn className="text-second" /> Ads Manager</h2>
+        <h2 tabIndex={-1} data-ads-heading className="text-2xl font-semibold flex items-center gap-2 focus:outline-none"><FaBullhorn className="text-second" /> Ads Manager</h2>
         <p className="text-sm text-gray-400 mt-1">Paid ads from listeners and artists. Nothing shows on the site or app until it&apos;s approved here.</p>
       </div>
 
@@ -209,12 +217,13 @@ function AdsAdmin() {
                   {rows.map((a) => (
                     <tr
                       key={a._id}
-                      data-ad-row={a._id}
-                      {...rowOpener(() => open(a._id), `Open ${a.name || a.headline || "untitled ad"}`)}
-                      className="border-t border-white/10 hover:bg-white/5 focus:bg-white/10 focus:outline-none cursor-pointer"
+                      {...rowOpener(() => open(a._id))}
+                      className="border-t border-white/10 hover:bg-white/5 focus-within:bg-white/10 cursor-pointer"
                     >
                       <td className="p-3">
-                        <p className="text-white">{a.name || a.headline || "Untitled ad"}</p>
+                        <button {...rowButton(() => open(a._id), a._id)}>
+                          <span className="text-white">{a.name || a.headline || "Untitled ad"}</span>
+                        </button>
                         <p className="text-xs text-gray-400">{TEMPLATES[a.template].label}</p>
                       </td>
                       <td className="p-3">

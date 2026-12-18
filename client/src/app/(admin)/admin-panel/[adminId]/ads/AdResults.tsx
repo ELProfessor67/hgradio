@@ -6,7 +6,7 @@ import { Card, Field, inputCls } from "@/components/rights/ui";
 import { fail } from "@/utils/rights";
 import AdBadge from "@/components/ads/AdBadge";
 import LoadError from "@/components/ads/LoadError";
-import { ADMIN_ADS_API, AdStatus, adsApi, money, rowOpener } from "@/utils/ads";
+import { ADMIN_ADS_API, AdStatus, adsApi, money, rowButton, rowOpener } from "@/utils/ads";
 
 /* Views and clicks for every ad and every advertiser, over any date range. */
 
@@ -116,11 +116,12 @@ export default function AdResults({ token, onOpen, range, onRange }: { token?: s
                     {data.ads.map((r) => (
                       <tr
                         key={r._id}
-                        data-ad-row={r._id}
-                        className={`border-b border-white/5 ${r.isHouse ? "" : "hover:bg-white/5 focus:bg-white/10 focus:outline-none cursor-pointer"}`}
-                        {...(r.isHouse ? {} : rowOpener(() => onOpen(r._id), `Open ${r.name}`))}
+                        className={`border-b border-white/5 ${r.isHouse ? "" : "hover:bg-white/5 focus-within:bg-white/10 cursor-pointer"}`}
+                        {...(r.isHouse ? {} : rowOpener(() => onOpen(r._id)))}
                       >
-                        <td className="py-2 pr-3">{r.name}</td>
+                        <td className="py-2 pr-3">
+                          {r.isHouse ? r.name : <button {...rowButton(() => onOpen(r._id), r._id)}>{r.name}</button>}
+                        </td>
                         <td className="py-2 pr-3 text-gray-300">{r.advertiserName}</td>
                         <td className="py-2 pr-3"><AdBadge status={r.status} /></td>
                         <td className="py-2 pr-3 text-right tabular-nums">{r.views}</td>
