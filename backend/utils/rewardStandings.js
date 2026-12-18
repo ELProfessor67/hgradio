@@ -4,6 +4,7 @@ import MusicPlay from "../models/bmi/musicPlay.model.js";
 import MusicWork from "../models/bmi/musicWork.model.js";
 import Album from "../models/album.model.js";
 import { REWARD_METRICS } from "./rewardMetrics.js";
+import { sameArtist } from "./bmi/common.js";
 
 /*
   Live standings for a reward campaign, worked out from records the site already
@@ -119,6 +120,19 @@ const playEvents = async (from, to, valueOf) => {
       },
     },
   ]);
+
+  // A rights file's owner only gets a play the station logged under one of the
+  // owner's own account names: older files were tied to an album by song title
+  // alone, so another artist's song could carry this account
+  const owners = [...new Set(plays.filter((p) => p.artistUser).map((p) => String(p.artistUser)))];
+  if (owners.length) {
+    const users = await User.find({ _id: { $in: owners } }).select("name username digitalDistributionStageName digitalDistributionArtistName copyrightOwnerName").lean();
+    const namesOf = new Map(users.map((u) => [String(u._id), [u.name, u.username, u.digitalDistributionStageName, u.digitalDistributionArtistName, u.copyrightOwnerName].filter(Boolean)]));
+    for (const p of plays) {
+      if (!p.artistUser || !p.artist) continue;
+      if (!(namesOf.get(String(p.artistUser)) || []).some((n) => sameArtist(n, p.artist))) p.artistUser = null;
+    }
+  }
 
   // Name fallback only when exactly one artist account has that name — two
   // artists sharing a name must never have their plays merged.

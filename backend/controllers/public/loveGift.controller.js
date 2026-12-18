@@ -32,7 +32,14 @@ export const listGiftableArtists = async (req, res) => {
   }
 };
 
-export const chargeCard = ({ cardNumber, expiryMonth, expiryYear, cvv, amount }) => {
+/*
+  invoiceNumber (optional, up to 20 characters) is stored on the transaction in
+  Authorize.Net, so a payment can be looked up there by our own reference.
+  A result with unknown: true means the gateway's answer couldn't be read, so
+  the money may or may not have been taken. Callers that care check for it;
+  the others keep treating it as a failure, as before.
+*/
+export const chargeCard = ({ cardNumber, expiryMonth, expiryYear, cvv, amount, invoiceNumber }) => {
   const merchantAuthenticationType = new APIContracts.MerchantAuthenticationType();
   merchantAuthenticationType.setName(process.env.AUTHORIZENET_API_LOGIN_ID);
   merchantAuthenticationType.setTransactionKey(process.env.AUTHORIZENET_TRANSACTION_KEY);
@@ -57,6 +64,11 @@ export const chargeCard = ({ cardNumber, expiryMonth, expiryYear, cvv, amount })
   transactionRequestType.setPayment(paymentType);
   transactionRequestType.setAmount(amount);
   transactionRequestType.setTransactionSettings(transactionSettings);
+  if (invoiceNumber) {
+    const order = new APIContracts.OrderType();
+    order.setInvoiceNumber(String(invoiceNumber).slice(0, 20));
+    transactionRequestType.setOrder(order);
+  }
 
   const createRequest = new APIContracts.CreateTransactionRequest();
   createRequest.setMerchantAuthentication(merchantAuthenticationType);
@@ -78,7 +90,7 @@ export const chargeCard = ({ cardNumber, expiryMonth, expiryYear, cvv, amount })
     ctrl.execute(() => {
       try {
         const response = new APIContracts.CreateTransactionResponse(ctrl.getResponse());
-        if (!response) return resolve({ success: false, error: "No response from payment gateway." });
+        if (!response) return resolve({ success: false, unknown: true, error: "No response from payment gateway." });
 
         const txn = response.getTransactionResponse();
 
@@ -104,7 +116,8 @@ export const chargeCard = ({ cardNumber, expiryMonth, expiryYear, cvv, amount })
           if (txn && txn.getErrors()) {
             return resolve({ success: false, error: txn.getErrors().getError()[0].getErrorText() });
           }
-          return resolve({ success: false, error: "Transaction was declined." });
+          // Request accepted, but no transaction result we can read
+          return resolve({ success: false, unknown: true, error: "Transaction was declined." });
         }
 
         if (txn && txn.getErrors()) {
@@ -112,7 +125,7 @@ export const chargeCard = ({ cardNumber, expiryMonth, expiryYear, cvv, amount })
         }
         return resolve({ success: false, error: response.getMessages().getMessage()[0].getText() });
       } catch (e) {
-        return resolve({ success: false, error: e?.message || "Payment gateway error." });
+        return resolve({ success: false, unknown: true, error: e?.message || "Payment gateway error." });
       }
     });
   });

@@ -130,11 +130,8 @@ export const HomeAds = () => {
 
   return (
      <>
-       <h2 className="text-[2rem] font-bold pl-4 text-[#fff] bg-black">
-            Coming Soon
-          </h2>
     <div className=" w-full">
-      <Ads items={videoAds} />
+      <Ads items={videoAds} placement="web_home" heading />
     </div>
      </>
   );

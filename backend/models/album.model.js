@@ -50,6 +50,13 @@ const albumSchema = new mongoose.Schema(
     source: { type: String, enum: ["upload", "panel"], default: "upload" },
     panelKey: { type: String, default: undefined },
 
+    /*
+      Set when the album's rights authorization is withdrawn or suspended over
+      a dispute: the album leaves the public site and the store until an admin
+      clears it, whatever its approval status.
+    */
+    rightsHold: { type: Boolean, default: false },
+
     // Sales metrics (updated on successful purchase)
     salesCount: { type: Number, default: 0 },
     totalRevenue: { type: Number, default: 0 },

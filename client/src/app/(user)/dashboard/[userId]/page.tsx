@@ -1078,6 +1078,22 @@ const Page = () => {
                 >
                   Profile
                 </Link>
+
+                <Link
+                  href={`/dashboard/${userData._id}/ads`}
+                  className=" bg-second text-[#000] hover:bg-second/90 transition-all duration-300 ease-in-out w-[8rem] text-center py-2 "
+                >
+                  Ads
+                </Link>
+
+                {accountType === "seller" && (
+                  <Link
+                    href={`/dashboard/${userData._id}/rights`}
+                    className=" bg-second text-[#000] hover:bg-second/90 transition-all duration-300 ease-in-out px-4 text-center py-2 whitespace-nowrap "
+                  >
+                    Music Rights
+                  </Link>
+                )}
               </div>
             </div>
 

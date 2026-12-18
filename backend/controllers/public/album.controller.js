@@ -15,7 +15,8 @@ import UserModel from "../../models/user.model.js";
   new albums to "pending", and pending must mean "nobody has looked at this
   yet", never "show it".
 */
-const PUBLIC_FILTER = { approvalStatus: "approved" };
+// rightsHold: a withdrawn or disputed rights authorization keeps it off the site
+const PUBLIC_FILTER = { approvalStatus: "approved", rightsHold: { $ne: true } };
 
 export const getAllAlbums = async (req, res) => {
   try {

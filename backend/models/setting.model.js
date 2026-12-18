@@ -13,6 +13,15 @@ const settingSchema = new mongoose.Schema(
 
     serviceFeePercent: { type: Number, default: 20, min: 0, max: 100 },
 
+    // Music rights authorizations
+    rightsContactEmail: { type: String, default: "", trim: true, maxlength: 200 }, // printed on agency letters
+    rightsRepName: { type: String, default: "", trim: true, maxlength: 200 },      // HGC's authorized representative
+    rightsRepTitle: { type: String, default: "", trim: true, maxlength: 200 },
+    // When on, an album with a rights record can be approved for the store only
+    // once every track is cleared for store use. Off by default: turning it on
+    // is the station's decision, and albums without a record are not affected.
+    requireStoreClearance: { type: Boolean, default: false },
+
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }

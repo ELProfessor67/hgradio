@@ -20,6 +20,9 @@ const norm = (s = "") =>
 // One rights file per title + artist
 export const workKeyOf = (title, artist) => `${norm(cleanTitle(title))}|${norm(artist)}`;
 
+// Two artist names that are the same once case, accents and punctuation are ignored
+export const sameArtist = (a, b) => !!norm(a) && norm(a) === norm(b);
+
 export const escapeRegex = (s = "") => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const nameCache = new Map();

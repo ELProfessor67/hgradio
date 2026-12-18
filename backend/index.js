@@ -25,8 +25,15 @@ import playlistRoutes from "./routes/user/playlist.route.js";
 import adminBmiRoutes from "./routes/admin/bmi.route.js";
 import adminPanelImportRoutes from "./routes/admin/panelImport.route.js";
 import adminRewardCampaignRoutes from "./routes/admin/rewardCampaigns.route.js";
+import adminRightsRoutes from "./routes/admin/rights.route.js";
 import adminTeamRoutes from "./routes/admin/team.route.js";
+import userRightsRoutes from "./routes/user/rights.route.js";
+import rightsSignRoutes from "./routes/public/rightsSign.route.js";
 import { startBmiCollector } from "./utils/bmi/collector.js";
+import adminAdsRoutes from "./routes/admin/ads.route.js";
+import userAdsRoutes from "./routes/user/ads.route.js";
+import publicAdsRoutes from "./routes/public/ads.route.js";
+import { startEndNotices } from "./utils/ads/endNotices.js";
 const app = express();
 dotenv.config();
 
@@ -81,7 +88,13 @@ app.use("/api/admin/prayer-requests", adminPrayerRoutes);
 app.use("/api/admin/bmi", adminBmiRoutes);
 app.use("/api/admin/panel-import", adminPanelImportRoutes);
 app.use("/api/admin/reward-campaigns", adminRewardCampaignRoutes);
+app.use("/api/admin/rights", adminRightsRoutes);
 app.use("/api/admin/team", adminTeamRoutes);
+app.use("/api/admin/ads", adminAdsRoutes);
+app.use("/api/user/ads", userAdsRoutes);
+app.use("/api/ads", publicAdsRoutes);
+app.use("/api/user/rights", userRightsRoutes);
+app.use("/api/rights/sign", rightsSignRoutes);
 app.use("/api/user/auth", userAuthRoutes);
 app.use("/api/user/", userRoutes);
 app.use("/api/user/withdraw-requests", userWithdrawRoutes);
@@ -103,6 +116,7 @@ const PORT = process.env.PORT || 7501;
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
   startBmiCollector();
+  startEndNotices();
 });
 // }
 

@@ -13,8 +13,10 @@ export type PermissionKey =
   | "user_approvals"
   | "album_approvals"
   | "rewards"
+  | "music_rights"
   | "testimonials"
-  | "prayer_requests";
+  | "prayer_requests"
+  | "ads";
 
 export interface AdminPermission {
   key: PermissionKey;
@@ -43,6 +45,12 @@ export const ADMIN_PERMISSIONS: AdminPermission[] = [
     section: "rewards",
   },
   {
+    key: "music_rights",
+    label: "Music authorizations",
+    description: "Work the music rights authorization forms and agency submissions.",
+    section: "rights",
+  },
+  {
     key: "testimonials",
     label: "Testimonials",
     description: "Approve or remove testimonials.",
@@ -53,6 +61,12 @@ export const ADMIN_PERMISSIONS: AdminPermission[] = [
     label: "Prayer requests",
     description: "Read prayer requests and approve public ones for the wall.",
     section: "prayer-requests",
+  },
+  {
+    key: "ads",
+    label: "Ads Manager",
+    description: "Review and approve ads, pause running ads, set ad prices and house ads, see ad results.",
+    section: "ads",
   },
 ];
 

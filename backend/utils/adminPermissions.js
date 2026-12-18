@@ -26,6 +26,11 @@ export const ADMIN_PERMISSIONS = [
     description: "Create reward campaigns, see standings and pick winners.",
   },
   {
+    key: "music_rights",
+    label: "Music authorizations",
+    description: "Work the music rights authorization forms and agency submissions.",
+  },
+  {
     key: "testimonials",
     label: "Testimonials",
     description: "Approve or remove testimonials.",
@@ -34,6 +39,11 @@ export const ADMIN_PERMISSIONS = [
     key: "prayer_requests",
     label: "Prayer requests",
     description: "Read prayer requests and approve public ones for the wall.",
+  },
+  {
+    key: "ads",
+    label: "Ads Manager",
+    description: "Review and approve ads, pause running ads, set ad prices and house ads, see ad results.",
   },
 ];
 
@@ -45,7 +55,9 @@ export const NOTIFICATION_MODELS_BY_PERMISSION = {
   user_approvals: ["User"],
   album_approvals: ["Album"],
   testimonials: ["Testimonial"],
+  music_rights: ["RightsApplication"],
   prayer_requests: ["PrayerRequest"],
+  ads: ["Ad"],
 };
 
 export const isSuperAdmin = (user) =>

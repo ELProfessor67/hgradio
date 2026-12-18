@@ -45,7 +45,7 @@ import LoveGift from "../../models/loveGift.model.js";
 import Sponsor from "../../models/sponsor.model.js";
 import Album from "../../models/album.model.js";
 import User from "../../models/user.model.js";
-import { stationId, floorMinute, cleanTitle, workKeyOf, escapeRegex } from "./common.js";
+import { stationId, floorMinute, cleanTitle, workKeyOf, escapeRegex, sameArtist } from "./common.js";
 import { computeStatus } from "./calc.js";
 
 /*
@@ -299,17 +299,22 @@ export const listenerTick = async () => {
 
 // Find the uploaded album song this play is, so the rights file starts with
 // what the artist declared on upload, and the play gets a real duration.
-const findAlbumSong = async (title) => {
+const findAlbumSong = async (title, artistName) => {
   const base = cleanTitle(title);
   if (!base) return null;
   const rx = new RegExp(`^\\s*${escapeRegex(base)}\\s*(\\.\\w{2,4})?\\s*$`, "i");
-  const album = await Album.findOne({ "songs.name": rx }).populate("artist", "name email").lean();
+  // only albums HGC Radio approved: an upload waiting for review proves nothing yet
+  const albums = await Album.find({ "songs.name": rx, approvalStatus: "approved" }).populate("artist", "name email digitalDistributionStageName").limit(20).lean();
+  // a title alone isn't enough: many hymns share one. The played artist name
+  // must be the album's artist, or the play would be credited to whoever
+  // uploaded a song with the same title
+  const album = albums.find((a) => [a.artist?.name, a.artist?.digitalDistributionStageName].some((n) => sameArtist(n, artistName)));
   if (!album) return null;
   const song = album.songs.find((s) => rx.test(s.name));
   return { album, song };
 };
 
-const ensureWork = async (item, playedAt) => {
+export const ensureWork = async (item, playedAt) => {
   const key = workKeyOf(item.title, item.artist);
   let work = await MusicWork.findOneAndUpdate(
     { key },
@@ -321,7 +326,7 @@ const ensureWork = async (item, playedAt) => {
     { upsert: true, new: true }
   );
   if (!work.album && !work.durationSec) {
-    const match = await findAlbumSong(item.title);
+    const match = await findAlbumSong(item.title, item.artist);
     if (match) {
       work = await MusicWork.findByIdAndUpdate(
         work._id,

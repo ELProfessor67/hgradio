@@ -4,6 +4,9 @@ import Notification from "../../models/notification.model.js";
 import { sendEmail } from "../../utils/util.js";
 import { syncAlbumToHGDJ } from "../../utils/hgdjSync.js";
 import { notifyUser, resolveAdminNotifications } from "../../utils/notify.js";
+import Setting from "../../models/setting.model.js";
+import { storeClearanceFor, syncMusicWorks } from "../../utils/rights/service.js";
+import RightsApplication from "../../models/rights/rightsApplication.model.js";
 
 const parseStatus = (value) => {
   const s = String(value || "").toLowerCase();
@@ -149,10 +152,35 @@ export const adminApproveAlbum = async (req, res) => {
       return res.status(404).json({ success: false, message: "Album not found" });
     }
 
+    /*
+      Store gate. Only when the station has turned it on, and only for albums
+      that have a rights record: every song must be cleared for store use.
+      Albums without a record are approved as before.
+    */
+    const settings = await Setting.getGlobal();
+    if (settings?.requireStoreClearance) {
+      const gate = await storeClearanceFor(album._id);
+      if (gate.hasRecord && !gate.cleared) {
+        return res.status(409).json({
+          success: false,
+          message: `Rights record ${gate.passportNo} isn't cleared for store use on every song yet. Clear it under Music Authorizations, or turn off the store-clearance rule there.`,
+        });
+      }
+    }
+
     album.approvalStatus = "approved";
     album.approvalReason = "";
     album.approvedAt = new Date();
     await album.save();
+
+    // a signed authorization made before approval kept its BMI files album-only;
+    // now they can take the song's title + artist key (fail-safe)
+    try {
+      const signed = await RightsApplication.findOne({ album: album._id, status: "executed" });
+      if (signed) await syncMusicWorks(signed);
+    } catch (e) {
+      console.warn(`[adminApproveAlbum] rights BMI files for ${album._id}:`, e?.message || e);
+    }
 
     // Push the album into the HGC DJ panel / Go Live library (fail-safe)
     let djSync = null;

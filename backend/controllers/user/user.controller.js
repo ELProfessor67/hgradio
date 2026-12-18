@@ -6,6 +6,8 @@ import { checkUsernameAvailable } from "../../utils/username.js";
 import { syncAlbumToHGDJ, deleteSongFromHGDJ } from "../../utils/hgdjSync.js";
 import { sendEmail } from "../../utils/util.js";
 import crypto from "crypto";
+import Setting from "../../models/setting.model.js";
+import { storeClearanceFor } from "../../utils/rights/service.js";
 import pkg from "authorizenet";
 
 const { APIContracts, APIControllers, Constants: SDKConstants } = pkg;
@@ -755,7 +757,7 @@ export const purchaseAlbum = async (req, res) => {
     if (!album) {
       return res.status(404).send({ success: false, message: "Album not found" });
     }
-
+    // a past buyer keeps what they bought, whatever happens to the album since
     const alreadyPurchased = (user.purchasedAlbums || []).some(
       (p) => p.album?.toString() === albumId
     );
@@ -765,6 +767,26 @@ export const purchaseAlbum = async (req, res) => {
         purchased: true,
         message: "Album already purchased.",
       });
+    }
+
+    // only albums HGC Radio approved are on sale, the same rule as the public pages
+    if (album.approvalStatus !== "approved") {
+      return res.status(409).send({ success: false, message: "This album is not available for purchase right now." });
+    }
+    // Held over a withdrawn or disputed rights authorization: no new sales
+    if (album.rightsHold) {
+      return res.status(409).send({ success: false, message: "This album is not available for purchase right now." });
+    }
+    // with the store-clearance rule on, the rights record must still clear
+    // store sales on every song: a suspension or an amendment can take it away
+    // after the album was approved
+    const storeRule = await Setting.getGlobal();
+    if (storeRule?.requireStoreClearance) {
+      const gate = await storeClearanceFor(album._id);
+      // only once a version has been signed: starting a draft doesn't stop sales
+      if (gate.hasRecord && gate.signed && !gate.cleared) {
+        return res.status(409).send({ success: false, message: "This album is not available for purchase right now." });
+      }
     }
 
     const amount = Number(album.price);

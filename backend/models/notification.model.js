@@ -26,6 +26,12 @@ const notificationSchema = new mongoose.Schema(
         "payout_paid",
         "withdraw_processing",
         "withdraw_completed",
+        // Music rights authorizations (both directions)
+        "rights_submitted",
+        "rights_update",
+        // Ads Manager: ad_submitted to the admin, ad_update to the advertiser
+        "ad_submitted",
+        "ad_update",
         "general",
       ],
       required: true,
