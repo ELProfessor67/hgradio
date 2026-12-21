@@ -74,13 +74,13 @@ const Header = () => {
         </Link>
 
         <div className="flex items-center gap-3 lg:gap-5">
-          <div className="hidden lg:flex items-center gap-3 text-[#fff]">
+          <div className="hidden lg:flex items-center gap-0 xl:gap-3 text-[#fff]">
             {/* Home */}
             <Link
               href="/"
               className={`${
                 pathname === "/" && "text-[#2ee7ff]"
-              } font-medium text-[1.1rem] px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
+              } font-medium whitespace-nowrap text-[0.9rem] xl:text-[1.1rem] px-1.5 xl:px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
             >
               Home
             </Link>
@@ -90,7 +90,7 @@ const Header = () => {
               href="/history"
               className={`${
                 pathname === "/history" && "text-[#2ee7ff]"
-              } font-medium text-[1.1rem] px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
+              } font-medium whitespace-nowrap text-[0.9rem] xl:text-[1.1rem] px-1.5 xl:px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
             >
               History
             </Link>
@@ -100,7 +100,7 @@ const Header = () => {
               href="/schedule"
               className={`${
                 pathname === "/schedule" && "text-[#2ee7ff]"
-              } font-medium text-[1.1rem] px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
+              } font-medium whitespace-nowrap text-[0.9rem] xl:text-[1.1rem] px-1.5 xl:px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
             >
               Schedule
             </Link>
@@ -109,7 +109,7 @@ const Header = () => {
               href="/studio-engineers"
               className={`${
                 pathname === "/studio-engineers" && "text-[#2ee7ff]"
-              } font-medium text-[1.1rem] px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
+              } font-medium whitespace-nowrap text-[0.9rem] xl:text-[1.1rem] px-1.5 xl:px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
             >
               Studio Engineers
             </Link>
@@ -120,7 +120,7 @@ const Header = () => {
                 href="/albums"
                 className={`${
                   pathname === "/albums" && "text-[#2ee7ff]"
-                } font-medium text-[1.1rem] px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
+                } font-medium whitespace-nowrap text-[0.9rem] xl:text-[1.1rem] px-1.5 xl:px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
               >
                 Albums
               </Link>
@@ -158,7 +158,7 @@ const Header = () => {
                 href="/about"
                 className={`${
                   pathname === "/about" && "text-[#2ee7ff]"
-                } font-medium text-[1.1rem] px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
+                } font-medium whitespace-nowrap text-[0.9rem] xl:text-[1.1rem] px-1.5 xl:px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
               >
                 About Us
               </Link>
@@ -198,20 +198,22 @@ const Header = () => {
                   >
                     Contests
                   </Link>
-                  <Link
-                    href="/advertise"
-                    className="block px-4  py-3 text-[1.1rem] hover:bg-[#090e1b] hover:text-second transition-all duration-300 ease-in-out "
-                  >
-                    Advertise With Us
-                  </Link>
                 </div>
               </div>
             </div>
             <Link
+              href="/advertise"
+              className={`${
+                pathname === "/advertise" && "text-[#2ee7ff]"
+              } font-medium whitespace-nowrap text-[0.9rem] xl:text-[1.1rem] px-1.5 xl:px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
+            >
+              Advertise
+            </Link>
+            <Link
               href="/contact"
               className={`${
                 pathname === "/contact" && "text-[#2ee7ff]"
-              } font-medium text-[1.1rem] px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
+              } font-medium whitespace-nowrap text-[0.9rem] xl:text-[1.1rem] px-1.5 xl:px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
             >
               Contact Us
             </Link>
@@ -221,7 +223,7 @@ const Header = () => {
         <div className=" flex items-center gap-4 ">
           <Link
             href={`/sponsor`}
-            className="!hidden lg:text-[1.1rem] px-7 py-2  bg-[#0d2c7b] text-white lg:!flex !items-center !gap-2 !justify-center "
+            className="!hidden whitespace-nowrap text-[0.9rem] xl:text-[1.1rem] px-4 xl:px-7 py-2  bg-[#0d2c7b] text-white lg:!flex !items-center !gap-2 !justify-center "
           >
              <span><FaArrowRightLong/> </span><span>Partner With Us</span>
           </Link>
@@ -329,9 +331,6 @@ const Header = () => {
                 <Link href="/contests" className=" py-2 " onClick={() => setIsOpenSidebar(false)}>
                   Contests
                 </Link>
-                <Link href="/advertise" className=" py-2 " onClick={() => setIsOpenSidebar(false)}>
-                  Advertise With Us
-                </Link>
                 <Link
                   href="/prayer-wall"  className=" py-2 "
                   onClick={() => setIsOpenSidebar(false)}
@@ -345,6 +344,9 @@ const Header = () => {
           {/* <Link href="#" className="py-2 border-b ">
             About Us
           </Link> */}
+          <Link href="/advertise" onClick={() => setIsOpenSidebar(false)} className="py-2 border-b ">
+            Advertise
+          </Link>
           <Link href="/contact" onClick={() => setIsOpenSidebar(false)} className="py-2 border-b ">
             Contact Us
           </Link>
