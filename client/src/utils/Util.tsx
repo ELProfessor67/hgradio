@@ -12,6 +12,21 @@ import { IoIosArrowDown } from "react-icons/io";
 import { MdOutlineArrowUpward } from "react-icons/md";
 
 
+type Side = "left" | "right";
+
+// The frame that slides in at one side of the hero
+export const HeroBox = ({ direction, loop = false, children }: { direction: Side; loop?: boolean; children: React.ReactNode }) => (
+  <motion.div
+    initial={{ opacity: 0, x: direction === "left" ? -100 : 100 }}
+    animate={{ opacity: 1, x: 0, transition: { duration: 2, ease: "easeInOut" } }}
+    className={`absolute md:flex hidden z-50 max-w-[15rem] w-full top-0 h-full items-center ${
+      direction === "left" ? "left-5" : "right-5"
+    } ${loop ? (direction === "left" ? "animate-left" : "animate-right") : ""} pointer-events-none`}
+  >
+    <div className="relative overflow-hidden w-full bg-clip-padding bg-transparent border-gradient pointer-events-auto">{children}</div>
+  </motion.div>
+);
+
 type HeroTextBoxProps = {
   texts: string[];
   direction?: "left" | "right";
@@ -43,21 +58,6 @@ export const HeroTextBox: React.FC<HeroTextBoxProps> = ({
         ease: "easeIn",
       },
     }),
-  };
-
-  const boxVariants: Variants = {
-    hidden: {
-      opacity: 0,
-      x: direction === "left" ? -100 : 100,
-    },
-    visible: {
-      opacity: 1,
-      x: 0,
-      transition: {
-        duration: 2,
-        ease: "easeInOut",
-      },
-    },
   };
 
   useEffect(() => {
@@ -92,17 +92,8 @@ export const HeroTextBox: React.FC<HeroTextBoxProps> = ({
   }, [controls, texts.length]);
 
   return (
-    <motion.div
-      variants={boxVariants}
-      initial="hidden"
-      animate="visible"
-      className={`absolute md:flex hidden z-50 max-w-[15rem] h-full w-full top-0 ${
-        direction === "left" ? "left-5 animate-left" : "right-5 animate-right"
-      } h-full flex items-center`}
-    >
-      {/* border-4 border-transparent */}
-      <div className="relative  overflow-hidden h-[15rem] w-full  bg-clip-padding bg-transparent border-gradient">
-        <div className="relative h-full px-2 text-center flex flex-col justify-center gap-[2rem] text-[1.2rem] font-medium text-white  bg-[#6b4646]/80 backdrop-blur-sm">
+    <HeroBox direction={direction} loop>
+        <div className="relative h-[calc(15rem-8px)] px-2 text-center flex flex-col justify-center gap-[2rem] text-[1.2rem] font-medium text-white  bg-[#6b4646]/80 backdrop-blur-sm">
           {texts.map((line, i) => (
             <motion.div
               key={i}
@@ -115,8 +106,7 @@ export const HeroTextBox: React.FC<HeroTextBoxProps> = ({
             </motion.div>
           ))}
         </div>
-      </div>
-    </motion.div>
+    </HeroBox>
   );
 };
 

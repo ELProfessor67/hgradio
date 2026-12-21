@@ -603,6 +603,23 @@ export const verifyAlbumOtp = async (req, res) => {
   }
 };
 
+/*
+  Songs as an artist's page sent them. Only the name, length and file are
+  theirs to set. Play counts are the server's: a song the album already has
+  keeps its id and today's count, whatever the page sent, and a new one starts
+  at 0.
+*/
+const songsFrom = (sent, current = []) => {
+  const known = new Map(current.map((s) => [String(s._id), s]));
+  return sent.map((s) => {
+    const song = { name: s?.name, duration: s?.duration, url: s?.url, views: 0 };
+    const mine = known.get(String(s?._id));
+    if (!mine) return song;
+    known.delete(String(s._id)); // sent twice: the second one is a new song
+    return { ...song, _id: mine._id, views: mine.views || 0 };
+  });
+};
+
 export const createAlbum = async (req, res) => {
   try {
     const {
@@ -666,7 +683,7 @@ export const createAlbum = async (req, res) => {
       price,
       description,
       coverImg,
-      songs,
+      songs: Array.isArray(songs) ? songsFrom(songs) : [],
       artist: req.user.id,
       genre,
       primaryLanguage,
@@ -1076,8 +1093,8 @@ export const updateOwnedAlbum = async (req, res) => {
       album.description = description;
     if (coverImg !== undefined && String(coverImg).trim() !== "")
       album.coverImg = coverImg;
-    if (songs !== undefined)
-      album.songs = songs;
+    if (Array.isArray(songs))
+      album.songs = songsFrom(songs, album.songs);
 
     // Agreement fields update
     if (genre !== undefined) album.genre = genre;

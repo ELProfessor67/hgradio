@@ -8,16 +8,19 @@ export const TEMPLATES = ["banner", "video", "spotlight"];
 export const BUTTON_LABELS = ["Visit", "Listen", "Donate", "Buy"];
 
 // Where an ad can show, and which templates fit there
-export const PLACEMENTS = ["web_strip", "web_home", "app_home", "app_albums"];
+export const PLACEMENTS = ["web_strip", "web_home", "web_hero", "web_inline", "web_album", "app_home", "app_albums"];
 export const PLACEMENT_TEMPLATES = {
   web_strip: ["banner", "video"],
   web_home: ["banner", "video"],
+  web_hero: ["banner", "video"], // the boxes either side of the home page's opening screen
+  web_inline: ["banner", "video"], // between sections as the listener scrolls
+  web_album: ["banner", "video"], // opens over the page after an album is clicked
   app_home: ["spotlight"],
   app_albums: ["spotlight"],
 };
-export const PLACEMENT_CHANNEL = { web_strip: "web", web_home: "web", app_home: "app", app_albums: "app" };
+export const PLACEMENT_CHANNEL = { web_strip: "web", web_home: "web", web_hero: "web", web_inline: "web", web_album: "web", app_home: "app", app_albums: "app" };
 // How many ads one spot shows side by side at most
-export const PLACEMENT_MAX_SLOTS = { web_strip: 3, web_home: 4, app_home: 1, app_albums: 1 };
+export const PLACEMENT_MAX_SLOTS = { web_strip: 3, web_home: 4, web_hero: 2, web_inline: 2, web_album: 1, app_home: 1, app_albums: 1 };
 
 export const PACKAGES = ["starter", "standard", "custom"];
 export const PACKAGE_DAYS = { starter: 7, standard: 30 };

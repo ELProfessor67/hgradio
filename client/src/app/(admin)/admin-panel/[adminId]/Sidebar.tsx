@@ -13,7 +13,7 @@ import { HiUsers } from "react-icons/hi2";
 import { FiSettings } from "react-icons/fi";
 import { useData } from "@/context/Context";
 import { toast } from "sonner";
-import { FaMoneyBillWave, FaCommentDots, FaGift, FaMoneyCheckAlt, FaPrayingHands, FaBalanceScale, FaFileImport, FaTrophy, FaFileSignature, FaBullhorn } from "react-icons/fa";
+import { FaMoneyBillWave, FaCommentDots, FaGift, FaMoneyCheckAlt, FaPrayingHands, FaBalanceScale, FaFileImport, FaTrophy, FaFileSignature, FaBullhorn, FaChartBar } from "react-icons/fa";
 import { MdOutlineLibraryMusic } from "react-icons/md";
 import { IoNotificationsSharp } from "react-icons/io5";
 import { RiTeamFill } from "react-icons/ri";
@@ -46,6 +46,11 @@ const Sidebar = ({ id, isOpenSidebar, setIsOpenSidebar }: SidebarProps) => {
       name: "Dashboard",
       icon: <CgProfile />,
       path: `/admin-panel/${id}`,
+    },
+    {
+      name: "Analytics",
+      icon: <FaChartBar />,
+      path: `/admin-panel/${id}/analytics`,
     },
     {
       name: "Contact",

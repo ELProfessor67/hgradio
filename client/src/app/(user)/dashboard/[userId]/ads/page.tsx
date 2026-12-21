@@ -78,7 +78,7 @@ export default function MyAdsPage() {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-center px-4">
         <p className="text-gray-300">Please log in to see your ads.</p>
-        <a href="/login" className="px-4 py-2 bg-second text-black font-semibold">Log in</a>
+        <a href="/login?next=ads" className="px-4 py-2 bg-second text-black font-semibold">Log in</a>
       </div>
     );
   if (loadError && ads === null)

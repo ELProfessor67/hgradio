@@ -192,6 +192,18 @@ const Header = () => {
                   >
                     Prayer Wall
                   </Link>
+                  <Link
+                    href="/contests"
+                    className="block px-4  py-3 text-[1.1rem] hover:bg-[#090e1b] hover:text-second transition-all duration-300 ease-in-out "
+                  >
+                    Contests
+                  </Link>
+                  <Link
+                    href="/advertise"
+                    className="block px-4  py-3 text-[1.1rem] hover:bg-[#090e1b] hover:text-second transition-all duration-300 ease-in-out "
+                  >
+                    Advertise With Us
+                  </Link>
                 </div>
               </div>
             </div>
@@ -313,6 +325,12 @@ const Header = () => {
                   onClick={() => setIsOpenSidebar(false)}
                 >
                   Guest Book
+                </Link>
+                <Link href="/contests" className=" py-2 " onClick={() => setIsOpenSidebar(false)}>
+                  Contests
+                </Link>
+                <Link href="/advertise" className=" py-2 " onClick={() => setIsOpenSidebar(false)}>
+                  Advertise With Us
                 </Link>
                 <Link
                   href="/prayer-wall"  className=" py-2 "

@@ -4,6 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, Field, btn, inputCls } from "@/components/rights/ui";
+import PromoteAlbum from "@/components/ads/PromoteAlbum";
 import AdCreative from "@/components/ads/AdCreative";
 import { fail, ok } from "@/utils/rights";
 import { uploadFile, uploadVideo } from "@/utils/imageUpload";
@@ -394,6 +395,27 @@ export default function Editor({
 
           {step === 1 && (
             <div className="space-y-4">
+              <PromoteAlbum
+                token={token}
+                onPick={(a) =>
+                  setF((p) => ({
+                    ...p,
+                    // keep what they typed or uploaded; replace what an earlier pick filled in
+                    name: p.name && !a.others.titles.some((t) => t.slice(0, 80) === p.name) ? p.name : a.title.slice(0, 80),
+                    headline: a.title.slice(0, 60),
+                    link: a.link,
+                    buttonLabel: "Listen",
+                    // a video ad keeps its video; the cover is an image
+                    ...(p.template === "video"
+                      ? {}
+                      : a.coverImg
+                        ? { mediaUrl: a.coverImg, mediaType: "image" as const }
+                        : a.others.covers.includes(p.mediaUrl)
+                          ? { mediaUrl: "", mediaType: "" as const }
+                          : {}),
+                  }))
+                }
+              />
               <Field label="Name for your own records" hint="Only you and HGC Radio see this.">
                 <input className={inputCls} value={f.name} maxLength={80} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Christmas concert promo" />
               </Field>

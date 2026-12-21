@@ -1088,6 +1088,15 @@ const Page = () => {
 
                 {accountType === "seller" && (
                   <Link
+                    href={`/dashboard/${userData._id}/analytics`}
+                    className=" bg-second text-[#000] hover:bg-second/90 transition-all duration-300 ease-in-out w-[8rem] text-center py-2 "
+                  >
+                    Analytics
+                  </Link>
+                )}
+
+                {accountType === "seller" && (
+                  <Link
                     href={`/dashboard/${userData._id}/rights`}
                     className=" bg-second text-[#000] hover:bg-second/90 transition-all duration-300 ease-in-out px-4 text-center py-2 whitespace-nowrap "
                   >

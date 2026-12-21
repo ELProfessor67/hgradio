@@ -1,36 +1,19 @@
 import React from "react";
 import HeroImg from "@/assets/HeroImg.jpg";
-import { HeroTextBox } from "@/utils/Util";
+import HeroPromos from "@/components/HeroPromos";
 import LegacyHeroPlayer from "@/components/LagacyHeroPlayer";
 import { BsArrowRight } from "react-icons/bs";
 import Link from "next/link";
 
 const Hero = () => {
   return (
+    <HeroPromos>
     <div
       className="relative h-[52rem] lg:h-[40rem] bg-cover bg-top bg-no-repeat flex items-start lg:items-center lg:pt-0 pt-[5rem] overflow-hidden "
       style={{
         backgroundImage: `url(${HeroImg.src})`,
       }}
     >
-
-
-      <HeroTextBox
-        direction="left"
-        texts={[
-          "Hallelujah Gospel Choice Radio Station",
-          "The Revival Station",
-        ]}
-      />
-      <HeroTextBox
-        direction="right"
-        texts={[
-          "Hallelujah Gospel Choice Radio Station",
-          "Your highest praise",
-          "Radio Station",
-        ]}
-      />
-
       <section className=" hero px-3 max-w-[1400px] mx-auto space-y-6 text-center py-16">
         <div className="max-w-[800px] mx-auto">
           <h1 className=" text-[1.9rem] md:text-[2.5rem] xl:text-[3rem] font-bold text-[#fff] opacity-80">
@@ -109,6 +92,7 @@ const Hero = () => {
 
 
     </div>
+    </HeroPromos>
   );
 };
 

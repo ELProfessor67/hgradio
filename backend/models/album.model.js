@@ -57,6 +57,9 @@ const albumSchema = new mongoose.Schema(
     */
     rightsHold: { type: Boolean, default: false },
 
+    // Times the album page was opened (repeats within 30 minutes count once)
+    views: { type: Number, default: 0 },
+
     // Sales metrics (updated on successful purchase)
     salesCount: { type: Number, default: 0 },
     totalRevenue: { type: Number, default: 0 },

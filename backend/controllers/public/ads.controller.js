@@ -1,4 +1,5 @@
-import { clientIp, handle, ipGroup, loadGeo, locate, pickAds, recordEvents, withinLimit } from "../../utils/ads/service.js";
+import AdConfig from "../../models/ads/adConfig.model.js";
+import { clientIp, pricesSet, handle, ipGroup, loadGeo, locate, pickAds, recordEvents, withinLimit } from "../../utils/ads/service.js";
 import { EVENT_REQUESTS_PER_MINUTE } from "../../utils/ads/constants.js";
 
 // Read the location data at startup, so no listener's request waits on it.
@@ -13,6 +14,20 @@ setImmediate(() => {
   GET  /api/ads/serve?placement=web_strip&count=3
   POST /api/ads/events   { events: [{ adId, placement, type: "view" | "click" }] }
 */
+
+// GET /api/ads/info: what the public "Advertise with us" page shows before anyone signs in
+export const adsInfo = handle(async (req, res) => {
+  const c = await AdConfig.getGlobal();
+  res.json({
+    success: true,
+    open: Boolean(c.open && pricesSet(c)),
+    starterPrice: c.starterPrice,
+    standardPrice: c.standardPrice,
+    customPerDay: c.customPerDay,
+    whoCanAdvertise: c.whoCanAdvertise,
+    contentRules: c.contentRules,
+  });
+});
 
 export const serveAds = handle(async (req, res) => {
   const where = await locate(clientIp(req));

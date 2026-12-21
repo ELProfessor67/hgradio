@@ -461,6 +461,35 @@ export const ipHash = (ip) => hashed(`pay|${ipGroup(ip)}`);
 // however many browsers it claims to be (stops a script inflating an ad)
 const PER_IP_CAP = 5;
 
+/*
+  Counts a visitor (hashed address + browser) once per thing inside the dedupe
+  window, and one address at most `cap` times however many browsers it claims
+  to be. Someone signed in (`user`) is counted by account instead, so people
+  sharing one connection each count. Shared by ad events and album views and
+  plays.
+*/
+export const countOnce = async ({ kind, id, ip, ua, user = null, cap, now = new Date() }) => {
+  const visitor = user ? hashed(`user|${user}`) : visitorId(ip, ua);
+  const address = hashed(ipGroup(ip));
+  const expiresAt = new Date(now.getTime() + DEDUPE_MINUTES * 60 * 1000);
+  try {
+    await AdSeen.create({ key: `${kind}:${visitor}:${id}`, expiresAt });
+  } catch (err) {
+    if (err?.code === 11000) return { counted: false, visitor, address }; // already counted in this window
+    throw err;
+  }
+  if (user) return { counted: true, visitor, address };
+  const key = `${kind}:ip:${address}:${id}`;
+  let seen;
+  try {
+    seen = await AdSeen.findOneAndUpdate({ key }, { $inc: { n: 1 }, $setOnInsert: { expiresAt } }, { upsert: true, new: true });
+  } catch (err) {
+    if (err?.code !== 11000) throw err;
+    seen = await AdSeen.findOneAndUpdate({ key }, { $inc: { n: 1 } }, { new: true });
+  }
+  return { counted: (seen?.n || 0) <= cap, visitor, address };
+};
+
 const bump = async (filter, inc, advertiser) => {
   const update = { $inc: inc, $setOnInsert: { advertiser } };
   try {
@@ -489,30 +518,13 @@ export const recordEvents = async ({ events, ip, ua, now = new Date() }) => {
   const showing = new Map(ads.filter((a) => effectiveStatus(a, now) === "running").map((a) => [String(a._id), a]));
 
   const where = await locate(ip);
-  const visitor = visitorId(ip, ua);
-  const ipKey = hashed(ipGroup(ip));
   const day = dayKey(now);
-  const expiresAt = new Date(now.getTime() + DEDUPE_MINUTES * 60 * 1000);
   let counted = 0;
 
   for (const e of list) {
     const ad = showing.get(String(e.adId));
     if (!ad || !ad.placements.includes(e.placement)) continue;
-    try {
-      await AdSeen.create({ key: `${e.type}:${visitor}:${ad._id}`, expiresAt });
-    } catch (err) {
-      if (err?.code === 11000) continue; // already counted in this window
-      throw err;
-    }
-    const capKey = `${e.type}:ip:${ipKey}:${ad._id}`;
-    let cap;
-    try {
-      cap = await AdSeen.findOneAndUpdate({ key: capKey }, { $inc: { n: 1 }, $setOnInsert: { expiresAt } }, { upsert: true, new: true });
-    } catch (err) {
-      if (err?.code !== 11000) throw err;
-      cap = await AdSeen.findOneAndUpdate({ key: capKey }, { $inc: { n: 1 } }, { new: true });
-    }
-    if ((cap?.n || 0) > PER_IP_CAP) continue;
+    if (!(await countOnce({ kind: e.type, id: ad._id, ip, ua, cap: PER_IP_CAP, now })).counted) continue;
     await bump(
       { ad: ad._id, day, country: where.country, channel: PLACEMENT_CHANNEL[e.placement] },
       e.type === "view" ? { views: 1 } : { clicks: 1 },

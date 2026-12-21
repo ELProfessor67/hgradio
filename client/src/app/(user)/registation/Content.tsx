@@ -1,10 +1,10 @@
 "use client";
 
+import { afterLogin } from "@/utils/afterLogin";
 import { useData } from "@/context/Context";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import React, { useState } from "react";
-import { RiHome9Line } from "react-icons/ri";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { toast } from "sonner";
 import { ButtonLoading } from "@/utils/Loading";
@@ -25,6 +25,7 @@ const Page = () => {
     message: "",
   });
   const router = useRouter();
+  const forAds = useSearchParams()?.get("next") === "ads";
   const { setUserData } = useData();
 
   const handleChange = (
@@ -121,7 +122,6 @@ const Page = () => {
         return;
       }
 
-      console.log(data);
       if (data?.user?._id) {
         setIsLoading(false)
         toast.success("User Registered Successfully!!", {
@@ -135,7 +135,7 @@ const Page = () => {
           ...data?.user,
           token: data?.token,
         });
-        router.push(`/dashboard/${data?.user?._id}`);
+        router.push(afterLogin(data.user._id));
       } else {
         setToastMessage({
           type: "ERROR",
@@ -162,52 +162,11 @@ const Page = () => {
 
   // console.log(formData);
 
-  // if (userData._id) {
-  //   return (
-  //     <div className="bg-[#000]/90 h-[100vh] flex flex-col">
-  //       <div className="max-w-[1400px] mx-auto px-3 w-full">
-  //         <div className="h-[5rem] flex items-center justify-between">
-  //           <Link href={`/`} className="text-[2rem] text-white">
-  //             EduBridge
-  //           </Link>
-  //           <Link
-  //             href={`/`}
-  //             className="flex items-center gap-2 border-2 border-[#0400ff] text-white transition-colors duration-300 ease-in-out  px-8 py-2 text-[1.1rem]"
-  //           >
-  //             <RiHome9Line className="text-[1.3rem]" />
-  //             <span>Home</span>
-  //           </Link>
-  //         </div>
-  //       </div>
-
-  //       <div className="flex-1 flex flex-col items-center justify-center text-white text-[1.2rem] font-medium text-center">
-  //         <h3 className="mb-3">You are already logged in</h3>
-  //         <Link
-  //           href={`/dashboard/${userData._id}`}
-  //           className="underline text-blue-400 hover:text-blue-500 transition"
-  //         >
-  //           Go to Dashboard
-  //         </Link>
-  //       </div>
-  //     </div>
-  //   );
-  // }
 
   return (
     <div className=" bg-[#000000] min-h-screen h-full text-[#fff] login-bg ">
       <div className=" max-w-[1400px] mx-auto h-full px-3 ">
-        <div className=" h-[5rem] flex items-center justify-between  ">
-          <Link href={`/`} className=" text-[2rem] ">
-            <div>EduBridge</div>
-          </Link>
-          <Link
-            href={`/`}
-            className="flex items-center gap-2 border-2 border-[#0400ff] text-[#fff] transition-colors duration-300 ease-in-out  px-8 py-2 text-[1.1rem]  "
-          >
-            <RiHome9Line className=" text-[1.3rem] " />
-            <span>Home</span>
-          </Link>
-        </div>
+        <div className=" h-[5rem] " /> {/* the site header sits over this */}
 
         <div className=" h-[calc(100vh-5rem)] flex items-center ">
           <form
@@ -304,10 +263,10 @@ const Page = () => {
               </div>
 
               <div className=" pt-[1rem] ">
-                New to EduBridge?{" "}
+                Already have an account?{" "}
                 <Link
-                  href={`/login`}
-                  className=" text-[#0400ff] border-b border-[#0400ff] font-medium "
+                  href={forAds ? "/login?next=ads" : "/login"}
+                  className=" text-second border-b border-second font-medium "
                 >
                   Sign In Now
                 </Link>

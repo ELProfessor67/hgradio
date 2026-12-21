@@ -13,6 +13,9 @@ import bgrighttop from "@/assets/about-circle2.png";
 import SongNumber from "@/assets/SongNumber.jpg";
 import Comment from "@/components/Comment";
 import Ads from "@/components/Ads";
+import AlbumAd from "@/components/ads/AlbumAd";
+import { InlineAd, useServedAds } from "@/components/ads/AdSlot";
+import { countAlbum } from "@/utils/countAlbum";
 import { PageLoading } from "@/utils/Loading";
 import { useData } from "@/context/Context";
 import { useRouter } from "next/navigation";
@@ -80,6 +83,15 @@ const Page: React.FC<PageProps> = ({ params }) => {
   const [showUpsell, setShowUpsell] = useState(false);
   const [upsellSongName, setUpsellSongName] = useState<string>("");
   const currentlyPlayingAudioRef = useRef<HTMLAudioElement | null>(null);
+  const inlineAds = useServedAds("web_inline", 1); // one spot here: banners and videos take turns
+
+  // Once per album opened, not again when the sign-in details refresh
+  const countedRef = useRef("");
+  useEffect(() => {
+    if (!album?._id || countedRef.current === album._id) return;
+    countedRef.current = album._id;
+    countAlbum(album._id, userData?.token);
+  }, [album?._id, userData?.token]);
 
   const fetchAlbum = async () => {
     setLoading(true);
@@ -256,7 +268,7 @@ const Page: React.FC<PageProps> = ({ params }) => {
             <div className=" bg-[#0b1834] p-[1.5rem] flex items-center justify-between sm:flex-row flex-col gap-5 ">
               <div>
                 <h3 className=" text-[1.7rem] font-medium leading-tight ">
-                  Born to Worship
+                  {album?.title}
                 </h3>
                 <div className=" mt-[2rem] space-y-2 text-[1.2rem] ">
                   <div className=" flex items-center gap-3  ">
@@ -312,6 +324,8 @@ const Page: React.FC<PageProps> = ({ params }) => {
           </div>
         </div>
       </div>
+
+      <InlineAd ad={inlineAds?.[0]} />
 
       <div className="relative bg-[#0c1c3d] z-20 text-white min-h-screen py-10 overflow-hidden">
         <Image
@@ -390,6 +404,8 @@ const Page: React.FC<PageProps> = ({ params }) => {
       )}
       <Ads items={videoAds} />
 
+      {album && <AlbumAd albumId={album._id} />}
+
       {/* Upsell popup when preview ends */}
       {showUpsell && !isPurchased && (
         <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/70 px-4">
@@ -453,22 +469,7 @@ const SongPlayerRow: React.FC<SongPlayerRowProps> = ({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const maxPlayTimeRef = useRef(0);
   const previewPromptedRef = useRef(false);
-  const viewIncrementedRef = useRef(false);
-
-  // Function to increment song view
-  const incrementSongView = async () => {
-    if (viewIncrementedRef.current) return; // Only increment once per component mount
-
-    try {
-      await fetch(
-        `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/public/album/${albumId}/song/${songId}/view`,
-        { method: 'POST' }
-      );
-      viewIncrementedRef.current = true;
-    } catch (error) {
-      console.error('Failed to increment view:', error);
-    }
-  };
+  const { userData } = useData();
 
   useEffect(() => {
     if (!audioRef.current) return;
@@ -530,7 +531,8 @@ const SongPlayerRow: React.FC<SongPlayerRowProps> = ({
         // The listener's chosen track outranks the radio: pause Auto DJ and live audio.
         startOnDemand(audio);
         setIsPlaying(true);
-        incrementSongView(); // Increment view when song starts playing
+        // Pause and resume fire "play" again; the server counts one per 30 minutes
+        countAlbum(albumId, userData?.token, songId);
       });
       audio.addEventListener("pause", () => {
         endOnDemand(audio);

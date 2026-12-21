@@ -33,6 +33,8 @@ import { startBmiCollector } from "./utils/bmi/collector.js";
 import adminAdsRoutes from "./routes/admin/ads.route.js";
 import userAdsRoutes from "./routes/user/ads.route.js";
 import publicAdsRoutes from "./routes/public/ads.route.js";
+import userAlbumAnalyticsRoutes from "./routes/user/albumAnalytics.route.js";
+import publicRewardsRoutes from "./routes/public/rewards.route.js";
 import { startEndNotices } from "./utils/ads/endNotices.js";
 const app = express();
 dotenv.config();
@@ -96,6 +98,7 @@ app.use("/api/ads", publicAdsRoutes);
 app.use("/api/user/rights", userRightsRoutes);
 app.use("/api/rights/sign", rightsSignRoutes);
 app.use("/api/user/auth", userAuthRoutes);
+app.use("/api/user/album-analytics", userAlbumAnalyticsRoutes);
 app.use("/api/user/", userRoutes);
 app.use("/api/user/withdraw-requests", userWithdrawRoutes);
 app.use("/api/playlist", playlistRoutes);
@@ -106,6 +109,7 @@ app.use("/api/sponsor", SponsorRoutes);
 app.use("/api/love-gift", loveGiftRoutes);
 
 app.use("/api/public/album", publicAlbumRoutes)
+app.use("/api/public/rewards", publicRewardsRoutes)
 app.use("/api/public/testimonials", publicTestimonialRoutes)
 app.use("/api/public/prayer-requests", publicPrayerRoutes)
 app.use("/api/comment", commentRoutes)

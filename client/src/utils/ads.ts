@@ -11,7 +11,7 @@ export const ADMIN_ADS_API = `${BACKEND}/api/admin/ads`;
 export const PUBLIC_ADS_API = `${BACKEND}/api/ads`;
 
 export type Template = "banner" | "video" | "spotlight";
-export type Placement = "web_strip" | "web_home" | "app_home" | "app_albums";
+export type Placement = "web_strip" | "web_home" | "web_hero" | "web_inline" | "web_album" | "app_home" | "app_albums";
 export type Pkg = "starter" | "standard" | "custom";
 export type AdStatus = "draft" | "pending_review" | "rejected" | "approved" | "running" | "paused" | "ended";
 
@@ -26,6 +26,9 @@ export const BUTTON_LABELS = ["Visit", "Listen", "Donate", "Buy"] as const;
 export const PLACEMENTS: Record<Placement, { label: string; where: string; templates: Template[] }> = {
   web_strip: { label: "Website page strip", where: "The ad row on About, Albums, album pages, Schedule, History and other pages", templates: ["banner", "video"] },
   web_home: { label: "Website home", where: "The ad row on the home page", templates: ["banner", "video"] },
+  web_hero: { label: "Home page opening", where: "The boxes that slide in either side when the home page opens", templates: ["banner", "video"] },
+  web_inline: { label: "Between sections", where: "Shows as listeners scroll down the home page and album pages", templates: ["banner", "video"] },
+  web_album: { label: "When an album is opened", where: "Opens over the page after a listener clicks an album", templates: ["banner", "video"] },
   app_home: { label: "App home", where: "A card on the app's Home tab", templates: ["spotlight"] },
   app_albums: { label: "App albums", where: "A card in the app's Albums list", templates: ["spotlight"] },
 };

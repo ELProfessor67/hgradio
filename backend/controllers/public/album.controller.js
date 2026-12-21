@@ -1,22 +1,6 @@
 import Album from "../../models/album.model.js";
 import UserModel from "../../models/user.model.js";
-
-/*
-  The one thing every public album query has to carry.
-
-  None of them filtered on approval before, so the Albums Approval screen was
-  decorative as far as the storefront went: an album went on sale the moment
-  it was uploaded, an admin pressing Reject did not take it down, and a
-  rejected record ("Born to Worship", $14) was on sale for a year after being
-  turned down. Approval has to mean the album is not public until a person
-  says so, and stops being public when they say otherwise.
-
-  Explicitly "approved" rather than `{ $ne: "rejected" }`: the model defaults
-  new albums to "pending", and pending must mean "nobody has looked at this
-  yet", never "show it".
-*/
-// rightsHold: a withdrawn or disputed rights authorization keeps it off the site
-const PUBLIC_FILTER = { approvalStatus: "approved", rightsHold: { $ne: true } };
+import { PUBLIC_FILTER, recordAlbumEvent } from "../../utils/albumStats.js";
 
 export const getAllAlbums = async (req, res) => {
   try {
@@ -189,43 +173,25 @@ export const getTopSoldAlbums = async (req, res) => {
   }
 };
 
-// Increment song view count
-export const incrementSongView = async (req, res) => {
+/*
+  POST /:albumId/view             the album page was opened
+  POST /:albumId/song/:songId/view a song was played
+  Counted once per visitor per 30 minutes (utils/albumStats.js); a repeat still
+  answers 200 with the unchanged total.
+*/
+const count = (message) => async (req, res) => {
   try {
     const { albumId, songId } = req.params;
-
-    // An atomic $inc, not album.save(): save() re-validates the whole album, and
-    // albums uploaded before the legal-agreement fields became required failed that
-    // check, so their plays were never counted. It also stops concurrent plays from
-    // overwriting each other's increments. A view is not an edit, so leave updatedAt.
-    const album = await Album.findOneAndUpdate(
-      { _id: albumId, "songs._id": songId },
-      { $inc: { "songs.$.views": 1 } },
-      // $elemMatch, not "songs.$": Mongo rejects a positional projection with new: true.
-      { new: true, projection: { songs: { $elemMatch: { _id: songId } } }, timestamps: false }
-    );
-
-    if (!album) {
-      const albumExists = await Album.exists({ _id: albumId });
-      return res.status(404).json({
-        success: false,
-        message: albumExists ? "Song not found" : "Album not found",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Song view incremented",
-      views: album.songs[0]?.views ?? 0,
-    });
+    const result = await recordAlbumEvent({ req, albumId, songId });
+    if (!result) return res.status(404).json({ success: false, message: songId ? "Song not found" : "Album not found" });
+    return res.status(200).json({ success: true, message, ...result });
   } catch (error) {
-    console.error("Error incrementing song view:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Server error while incrementing song view.",
-    });
+    console.error("Error counting:", error);
+    return res.status(500).json({ success: false, message: "Server error while counting." });
   }
 };
+export const incrementAlbumView = count("Album view");
+export const incrementSongView = count("Song view");
 
 // Get top songs by views
 export const getTopSongs = async (req, res) => {
@@ -280,7 +246,7 @@ export const getTopSongs = async (req, res) => {
       },
 
       // Sort by views descending
-      { $sort: { views: -1 } },
+      { $sort: { views: -1, songId: 1 } }, // equal counts keep a steady order
 
       // Limit results
       { $limit: limit },

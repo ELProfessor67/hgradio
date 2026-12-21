@@ -89,7 +89,7 @@ const Page = async () => {
                     <th className="px-6 py-3">Song</th>
                     <th className="px-6 py-3">Artist</th>
                     <th className="px-6 py-3">Album</th>
-                    <th className="px-6 py-3">Views</th>
+                    <th className="px-6 py-3">Plays</th>
                   </tr>
                 </thead>
                 <tbody className="text-sm divide-y divide-slate-600">

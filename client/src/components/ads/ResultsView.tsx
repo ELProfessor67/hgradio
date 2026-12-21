@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import DayBars from "@/components/analytics/DayBars";
 import { Results, countryName } from "@/utils/ads";
 
 /*
@@ -45,8 +46,6 @@ const Split = ({ title, rows }: { title: string; rows: { label: string; views: n
 );
 
 export default function ResultsView({ results, showDaysLeft = true }: { results: Results; showDaysLeft?: boolean }) {
-  // a click can be counted without a view (a view needs a second on screen), so scale to both
-  const max = Math.max(1, ...results.daily.map((d) => Math.max(d.views, d.clicks)));
   return (
     <div className="space-y-5">
       <div className={`grid gap-3 ${showDaysLeft ? "grid-cols-2 md:grid-cols-4" : "grid-cols-3"}`}>
@@ -56,27 +55,10 @@ export default function ResultsView({ results, showDaysLeft = true }: { results:
         {showDaysLeft && <Stat label="Days left" value={results.daysLeft} />}
       </div>
 
-      {results.daily.length > 0 && (
-        <div>
-          <div className="flex items-center gap-4 text-xs text-gray-400 mb-2">
-            <span>Per day (UTC)</span>
-            <span className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 bg-second" /> Views</span>
-            <span className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 bg-sky-400" /> Clicks</span>
-          </div>
-          <div className="flex items-end gap-[3px] h-32 border-b border-white/10 overflow-x-auto" role="img" aria-label="Views and clicks per day">
-            {results.daily.map((d) => (
-              <div key={d.day} className="flex items-end gap-px h-full min-w-[10px] flex-1" title={`${d.day}: ${d.views} views, ${d.clicks} clicks`}>
-                <div className="bg-second w-1/2" style={{ height: `${(d.views / max) * 100}%`, minHeight: d.views ? 2 : 0 }} />
-                <div className="bg-sky-400 w-1/2" style={{ height: `${(d.clicks / max) * 100}%`, minHeight: d.clicks ? 2 : 0 }} />
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-between text-[11px] text-gray-500 mt-1">
-            <span>{results.daily[0].day}</span>
-            <span>{results.daily[results.daily.length - 1].day}</span>
-          </div>
-        </div>
-      )}
+      <DayBars
+        days={results.daily.map(({ day, ...values }) => ({ day, values }))}
+        series={[{ key: "views", label: "Views", color: "bg-second" }, { key: "clicks", label: "Clicks", color: "bg-sky-400" }]}
+      />
 
       <div className="grid md:grid-cols-2 gap-5">
         <Split title="By country" rows={results.byCountry.slice(0, 15).map((r) => ({ label: countryName(r.country), views: r.views, clicks: r.clicks }))} />
