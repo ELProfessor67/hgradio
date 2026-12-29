@@ -48,8 +48,6 @@ const dbConnect = async () => {
 
   const uri = process.env.MONGODB_URI
 
-    console.log(uri)
-    
 
   try {
     const db = await mongoose.connect(
