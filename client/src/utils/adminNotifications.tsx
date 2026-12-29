@@ -25,9 +25,6 @@ export type NotifType =
   // Music rights authorizations
   | "rights_submitted"
   | "rights_update"
-  // Ads Manager
-  | "ad_submitted"
-  | "ad_update"
   | "general";
 
 export interface AdminNotification {
@@ -39,7 +36,7 @@ export interface AdminNotification {
   requiresAction?: boolean;
   resolvedAt?: string | null;
   refId?: string | null;
-  refModel?: "Album" | "User" | "LoveGift" | "Testimonial" | "WithdrawRequest" | "RightsApplication" | "Ad" | null;
+  refModel?: "Album" | "User" | "LoveGift" | "Testimonial" | "WithdrawRequest" | "RightsApplication" | null;
   actorName?: string;
   actorEmail?: string;
   createdAt: string;
@@ -70,8 +67,6 @@ const TYPE_TONE: Record<NotifType, Tone> = {
   contract_rejected: "rejected",
   rights_submitted: "pending",
   rights_update: "neutral",
-  ad_submitted: "pending",
-  ad_update: "neutral",
   general: "neutral",
 };
 
@@ -101,9 +96,6 @@ export const notifIcon = (type: NotifType, size = 14): React.ReactNode => {
     case "rights_submitted":
     case "rights_update":
       return <FaFileContract size={size} />;
-    case "ad_submitted":
-    case "ad_update":
-      return <FaBullhorn size={size} />;
     default:
       return <FaBell size={size} />;
   }
@@ -134,8 +126,6 @@ export const reviewLink = (n: AdminNotification, adminId?: string): string | nul
       return `${base}/widthraw-requests`;
     case "RightsApplication":
       return `${base}/rights?focus=${n.refId}`;
-    case "Ad":
-      return `${base}/ads?focus=${n.refId}`;
     default:
       return null;
   }

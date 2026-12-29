@@ -13,7 +13,7 @@ import { HiUsers } from "react-icons/hi2";
 import { FiSettings } from "react-icons/fi";
 import { useData } from "@/context/Context";
 import { toast } from "sonner";
-import { FaMoneyBillWave, FaCommentDots, FaGift, FaMoneyCheckAlt, FaPrayingHands, FaBalanceScale, FaFileImport, FaTrophy, FaFileSignature, FaBullhorn, FaChartBar } from "react-icons/fa";
+import { FaMoneyBillWave, FaCommentDots, FaGift, FaMoneyCheckAlt, FaPrayingHands, FaBalanceScale, FaFileImport, FaTrophy, FaFileSignature, FaChartBar } from "react-icons/fa";
 import { MdOutlineLibraryMusic } from "react-icons/md";
 import { IoNotificationsSharp } from "react-icons/io5";
 import { RiTeamFill } from "react-icons/ri";
@@ -81,11 +81,6 @@ const Sidebar = ({ id, isOpenSidebar, setIsOpenSidebar }: SidebarProps) => {
       name: "Music Authorizations",
       icon: <FaFileSignature />,
       path: `/admin-panel/${id}/rights`,
-    },
-    {
-      name: "Ads Manager",
-      icon: <FaBullhorn />,
-      path: `/admin-panel/${id}/ads`,
     },
     {
       name: "BMI License",

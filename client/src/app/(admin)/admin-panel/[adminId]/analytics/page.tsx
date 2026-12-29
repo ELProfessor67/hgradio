@@ -4,7 +4,7 @@ import React from "react";
 import { FaChartBar } from "react-icons/fa";
 import { useData } from "@/context/Context";
 import AlbumAnalytics from "@/components/analytics/AlbumAnalytics";
-import { BACKEND } from "@/utils/ads";
+import { BACKEND } from "@/utils/api";
 
 export default function AdminAnalyticsPage() {
   const { userData } = useData();

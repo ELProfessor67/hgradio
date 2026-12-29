@@ -1,9 +1,8 @@
 "use client";
 
-import { afterLogin } from "@/utils/afterLogin";
 import { useData } from "@/context/Context";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { toast } from "sonner";
@@ -25,7 +24,6 @@ const Page = () => {
     message: "",
   });
   const router = useRouter();
-  const forAds = useSearchParams()?.get("next") === "ads";
   const { setUserData } = useData();
 
   const handleChange = (
@@ -135,7 +133,7 @@ const Page = () => {
           ...data?.user,
           token: data?.token,
         });
-        router.push(afterLogin(data.user._id));
+        router.push(`/dashboard/${data.user._id}`);
       } else {
         setToastMessage({
           type: "ERROR",
@@ -265,7 +263,7 @@ const Page = () => {
               <div className=" pt-[1rem] ">
                 Already have an account?{" "}
                 <Link
-                  href={forAds ? "/login?next=ads" : "/login"}
+                  href="/login"
                   className=" text-second border-b border-second font-medium "
                 >
                   Sign In Now

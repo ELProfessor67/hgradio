@@ -3,7 +3,7 @@ import Album from "../models/album.model.js";
 import AlbumEvent from "../models/albumEvent.model.js";
 import User from "../models/user.model.js";
 import { purchasesInWindow } from "./rewardStandings.js";
-import { clientIp, countOnce, ipGroup, locate, withinLimit } from "./ads/service.js";
+import { clientIp, countOnce, ipGroup, locate, withinLimit } from "./visitors.js";
 
 /*
   Album page views and song plays: what counts, and the analytics built on it.

@@ -4,9 +4,9 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, Field, inputCls } from "@/components/rights/ui";
-import LoadError from "@/components/ads/LoadError";
+import LoadError from "@/components/LoadError";
 import DayBars from "@/components/analytics/DayBars";
-import { addDaysIso, adsApi, countryName, money, todayIso } from "@/utils/ads";
+import { addDaysIso, api, countryName, money, todayIso } from "@/utils/api";
 
 /*
   Album page views, song plays and sales over a range of days. The admin sees
@@ -64,7 +64,7 @@ export default function AlbumAnalytics({ url, token, showArtist }: { url: string
 
   useEffect(() => {
     let current = true; // only the answer for the range now on screen
-    adsApi<Data>(`${url}?from=${range.from}&to=${range.to}`, token)
+    api<Data>(`${url}?from=${range.from}&to=${range.to}`, token)
       .then((d) => {
         if (!current) return;
         setData(d);

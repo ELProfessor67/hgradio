@@ -30,12 +30,8 @@ import adminTeamRoutes from "./routes/admin/team.route.js";
 import userRightsRoutes from "./routes/user/rights.route.js";
 import rightsSignRoutes from "./routes/public/rightsSign.route.js";
 import { startBmiCollector } from "./utils/bmi/collector.js";
-import adminAdsRoutes from "./routes/admin/ads.route.js";
-import userAdsRoutes from "./routes/user/ads.route.js";
-import publicAdsRoutes from "./routes/public/ads.route.js";
 import userAlbumAnalyticsRoutes from "./routes/user/albumAnalytics.route.js";
 import publicRewardsRoutes from "./routes/public/rewards.route.js";
-import { startEndNotices } from "./utils/ads/endNotices.js";
 const app = express();
 dotenv.config();
 
@@ -92,9 +88,6 @@ app.use("/api/admin/panel-import", adminPanelImportRoutes);
 app.use("/api/admin/reward-campaigns", adminRewardCampaignRoutes);
 app.use("/api/admin/rights", adminRightsRoutes);
 app.use("/api/admin/team", adminTeamRoutes);
-app.use("/api/admin/ads", adminAdsRoutes);
-app.use("/api/user/ads", userAdsRoutes);
-app.use("/api/ads", publicAdsRoutes);
 app.use("/api/user/rights", userRightsRoutes);
 app.use("/api/rights/sign", rightsSignRoutes);
 app.use("/api/user/auth", userAuthRoutes);
@@ -120,7 +113,6 @@ const PORT = process.env.PORT || 7501;
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
   startBmiCollector();
-  startEndNotices();
 });
 // }
 

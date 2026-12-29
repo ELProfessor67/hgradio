@@ -14,7 +14,7 @@ const pick = (d: unknown) => {
 const NONE: ServedAd[] = [];
 
 export const useServedAds = (placement: Placement, count: number, waitMs = 0) =>
-  useFetched<ServedAd[]>(`${PUBLIC_ADS_API}/serve?placement=${placement}&count=${count}`, pick, NONE, waitMs);
+  useFetched<ServedAd[]>(PUBLIC_ADS_API && `${PUBLIC_ADS_API}/serve?placement=${placement}&count=${count}`, pick, NONE, waitMs);
 
 // Counts a view once at least half the ad has been on screen, in a tab the
 // listener is looking at, for 1 second without a break

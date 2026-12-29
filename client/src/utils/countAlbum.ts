@@ -1,4 +1,4 @@
-import { BACKEND } from "@/utils/ads";
+import { BACKEND } from "@/utils/api";
 
 /*
   Tells the server an album page was opened, or a song (songId) was played. The

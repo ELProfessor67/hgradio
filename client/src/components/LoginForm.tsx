@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import bg1 from "@/assets/vector.jpg";
-import { afterLogin, registerPath } from "@/utils/afterLogin";
 import { useData } from "@/context/Context";
 import { ButtonLoading } from "@/utils/Loading";
 import Image from "next/image";
@@ -29,7 +28,7 @@ const LoginForm = () => {
   });
 
   const handleRegisterClick = () => {
-    router.push(registerPath());
+    router.push("/albums/sell-album?openForm=true");
   };
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
     const { name, value, type, checked } = e.target;
@@ -87,7 +86,7 @@ const LoginForm = () => {
             color: "white",
           },
         });
-        router.push(afterLogin(data.user._id));
+        router.push(`/dashboard/${data.user._id}`);
       } else {
         toast.error("Unexpected response.", {
           style: {

@@ -12,6 +12,7 @@ import Footer4 from "@/assets/Footer4.png";
 import Footer5 from "@/assets/Footer5.png";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { ADS_MANAGER_URL } from "@/utils/ads";
 
 export const Footer = () => {
   const pathname = usePathname();
@@ -90,13 +91,15 @@ export const Footer = () => {
               <MdArrowForwardIos />
               <span>Contests</span>
             </Link>
-            <Link
-              href={`/advertise`}
-              className=" flex items-center gap-1 hover:text-second font-semibold hover:gap-2 transition-all duration-300 ease-in-out "
-            >
-              <MdArrowForwardIos />
-              <span>Advertise With Us</span>
-            </Link>
+            {ADS_MANAGER_URL && (
+              <a
+                href={ADS_MANAGER_URL}
+                className=" flex items-center gap-1 hover:text-second font-semibold hover:gap-2 transition-all duration-300 ease-in-out "
+              >
+                <MdArrowForwardIos />
+                <span>Advertise With Us</span>
+              </a>
+            )}
             <Link
               href={`/privacy-policy`}
               className=" flex items-center gap-1 hover:text-second font-semibold hover:gap-2 transition-all duration-300 ease-in-out "

@@ -29,7 +29,7 @@ const notificationSchema = new mongoose.Schema(
         // Music rights authorizations (both directions)
         "rights_submitted",
         "rights_update",
-        // Ads Manager: ad_submitted to the admin, ad_update to the advertiser
+        // No longer sent (Ads Manager is its own project); kept so old ones stay valid
         "ad_submitted",
         "ad_update",
         "general",

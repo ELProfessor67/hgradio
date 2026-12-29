@@ -15,8 +15,7 @@ export type PermissionKey =
   | "rewards"
   | "music_rights"
   | "testimonials"
-  | "prayer_requests"
-  | "ads";
+  | "prayer_requests";
 
 export interface AdminPermission {
   key: PermissionKey;
@@ -61,12 +60,6 @@ export const ADMIN_PERMISSIONS: AdminPermission[] = [
     label: "Prayer requests",
     description: "Read prayer requests and approve public ones for the wall.",
     section: "prayer-requests",
-  },
-  {
-    key: "ads",
-    label: "Ads Manager",
-    description: "Review and approve ads, pause running ads, set ad prices and house ads, see ad results.",
-    section: "ads",
   },
 ];
 

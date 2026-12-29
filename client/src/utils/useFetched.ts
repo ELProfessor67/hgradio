@@ -12,6 +12,7 @@ export const useFetched = <T,>(url: string, pick: (data: unknown) => T, empty: T
   const opts = useRef({ pick, empty });
 
   useEffect(() => {
+    if (!url) return setValue(opts.current.empty); // nothing to ask
     let live = true;
     const ctrl = new AbortController();
     const settle = (v: T) => live && setValue((prev) => prev ?? v);

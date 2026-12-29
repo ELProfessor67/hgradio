@@ -5,7 +5,7 @@ import { useData } from "@/context/Context";
 import { PageLoading } from "@/utils/Loading";
 import ArtistShell from "@/components/rights/ArtistShell";
 import AlbumAnalytics from "@/components/analytics/AlbumAnalytics";
-import { BACKEND } from "@/utils/ads";
+import { BACKEND } from "@/utils/api";
 
 // The artist's own albums: views, plays and sales
 export default function MyAnalyticsPage() {

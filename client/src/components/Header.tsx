@@ -10,6 +10,7 @@ import { RxCross2 } from "react-icons/rx";
 import Logo from "@/assets/Logo.png";
 import { MdArrowForwardIos } from "react-icons/md";
 import { FaArrowRightLong } from "react-icons/fa6";
+import { ADS_MANAGER_URL } from "@/utils/ads";
 
 const Header = () => {
   const pathname = usePathname();
@@ -201,14 +202,14 @@ const Header = () => {
                 </div>
               </div>
             </div>
-            <Link
-              href="/advertise"
-              className={`${
-                pathname === "/advertise" && "text-[#2ee7ff]"
-              } font-medium whitespace-nowrap text-[0.9rem] xl:text-[1.1rem] px-1.5 xl:px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out`}
-            >
-              Advertise
-            </Link>
+            {ADS_MANAGER_URL && (
+              <a
+                href={ADS_MANAGER_URL}
+                className="font-medium whitespace-nowrap text-[0.9rem] xl:text-[1.1rem] px-1.5 xl:px-2 py-2 hover:text-[#2ee7ff] transition-colors duration-300 ease-in-out"
+              >
+                Advertise
+              </a>
+            )}
             <Link
               href="/contact"
               className={`${
@@ -344,9 +345,11 @@ const Header = () => {
           {/* <Link href="#" className="py-2 border-b ">
             About Us
           </Link> */}
-          <Link href="/advertise" onClick={() => setIsOpenSidebar(false)} className="py-2 border-b ">
-            Advertise
-          </Link>
+          {ADS_MANAGER_URL && (
+            <a href={ADS_MANAGER_URL} className="py-2 border-b ">
+              Advertise
+            </a>
+          )}
           <Link href="/contact" onClick={() => setIsOpenSidebar(false)} className="py-2 border-b ">
             Contact Us
           </Link>

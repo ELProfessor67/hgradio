@@ -1,4 +1,4 @@
-import { BACKEND } from "@/utils/ads";
+import { BACKEND } from "@/utils/api";
 import { useFetched } from "@/utils/useFetched";
 
 /* Contests listeners and artists can see: /api/public/rewards */

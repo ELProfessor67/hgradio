@@ -40,11 +40,6 @@ export const ADMIN_PERMISSIONS = [
     label: "Prayer requests",
     description: "Read prayer requests and approve public ones for the wall.",
   },
-  {
-    key: "ads",
-    label: "Ads Manager",
-    description: "Review and approve ads, pause running ads, set ad prices and house ads, see ad results.",
-  },
 ];
 
 export const PERMISSION_KEYS = ADMIN_PERMISSIONS.map((p) => p.key);
@@ -57,7 +52,6 @@ export const NOTIFICATION_MODELS_BY_PERMISSION = {
   testimonials: ["Testimonial"],
   music_rights: ["RightsApplication"],
   prayer_requests: ["PrayerRequest"],
-  ads: ["Ad"],
 };
 
 export const isSuperAdmin = (user) =>

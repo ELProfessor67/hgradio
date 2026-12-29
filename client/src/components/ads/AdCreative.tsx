@@ -27,10 +27,8 @@ const hostOf = (link: string) => {
 import type { Template } from "@/utils/ads";
 
 /*
-  Draws one ad in its template. Used by the live ad spots, the advertiser's
-  preview and the admin review, so all three look the same.
-  Plain <img>: house ads may use the site's own files, and next/image only
-  allows Cloudinary.
+  Draws one ad in its template. Ads Manager previews ads with its own
+  copy of this file (web/src/components/AdCreative.tsx): change both together.
 */
 
 export interface CreativeAd {
