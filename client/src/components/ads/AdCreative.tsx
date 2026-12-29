@@ -59,11 +59,13 @@ export default function AdCreative({
   sponsored = false,
   onOpen,
   preview = false,
+  compact = false,
 }: {
   ad: CreativeAd;
   sponsored?: boolean;
   onOpen?: () => void;
   preview?: boolean; // in a preview the link doesn't navigate
+  compact?: boolean; // a narrow box (the home page opening): small text above the button, so a full headline fits
 }) {
   const reduce = useReducedMotion();
   let inner: React.ReactNode;
@@ -100,8 +102,8 @@ export default function AdCreative({
     inner = (
       <div className="relative w-full h-full bg-black">
         {ad.mediaUrl ? <img src={ad.mediaUrl} alt="" className="w-full h-full object-cover" /> : <Empty text="Image" />}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-3 md:p-4 flex items-end justify-between gap-3">
-          <div className="text-white font-semibold text-sm md:text-lg leading-snug line-clamp-2">{ad.headline || "Headline"}</div>
+        <div className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent ${compact ? "p-2 flex flex-col items-start gap-1.5" : "p-3 md:p-4 flex items-end justify-between gap-3"}`}>
+          <div className={`text-white font-semibold leading-snug line-clamp-2 ${compact ? "text-xs" : "text-sm md:text-lg"}`}>{ad.headline || "Headline"}</div>
           <Button label={ad.buttonLabel} />
         </div>
       </div>

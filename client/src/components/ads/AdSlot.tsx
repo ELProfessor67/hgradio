@@ -63,7 +63,7 @@ const Viewed = ({ ad, placement, children }: { ad: ServedAd; placement: Placemen
 export default function AdSlot({ ad, placement }: { ad: ServedAd; placement: Placement }) {
   return (
     <Viewed ad={ad} placement={placement}>
-      <AdCreative ad={ad} sponsored={ad.sponsored} onOpen={() => trackAd({ adId: ad.id, placement, type: "click" }, true)} />
+      <AdCreative ad={ad} compact={placement === "web_hero"} sponsored={ad.sponsored} onOpen={() => trackAd({ adId: ad.id, placement, type: "click" }, true)} />
     </Viewed>
   );
 }
