@@ -209,10 +209,10 @@ export default function App() {
 
 
 											{
-												(currentSong?.artist && currentSong?.album) &&
+												// always here, blank until a song loads, so the player doesn't grow when it does
 												<p className="audio-time text-center lg:text-left" style={{ fontSize: "14px", whiteSpace: 'break-space' }}>
 
-													{currentSong?.artist?.toLowerCase() != 'unknown' ? <><span className="font-normal">Hosted By:</span> <span className="font-bold text-second text-nowrap">{schedulePlaying ? `“Live Schedule”` : !isLive ? `“Auto DJ”` : `“${owner?.name || "Hallelujah Gospel"}”`}</span> </> : ''}
+													{currentSong?.artist && currentSong?.album && currentSong.artist.toLowerCase() != 'unknown' ? <><span className="font-normal">Hosted By:</span> <span className="font-bold text-second text-nowrap">{schedulePlaying ? `“Live Schedule”` : !isLive ? `“Auto DJ”` : `“${owner?.name || "Hallelujah Gospel"}”`}</span> </> : ''}
 
 													<br />
 
@@ -266,17 +266,18 @@ export default function App() {
 
 									</div>
 
-									<div className="single-audio-content-top flex flex-col justify-center items-center lg:block">
+									{/* Every song takes the same room: two lines for the title, one each for album and artist */}
+									<div className="single-audio-content-top flex flex-col justify-center items-center max-w-[17rem] lg:block lg:w-[9.5rem] lg:shrink-0 xl:w-[15rem]">
 										<h1 className="text-white text-2xl font-bold text-nowrap mb-2">Song Details: </h1>
 										<p className="audio-time whitespace-break-spaces text-center lg:text-left" style={{ fontSize: "12px", whiteSpace: 'break-spaces' }}>
-											Current song : <span className="font-bold text-second">{currentSong?.title?.split('.')[0]}</span>
+											<span className="line-clamp-2 min-h-[36px]" title={currentSong?.title?.split('.')[0]}>Current song : <span className="font-bold text-second">{currentSong?.title?.split('.')[0]}</span></span>
 										</p>
-										<p className="audio-time whitespace-break-spaces text-center lg:text-left" style={{ fontSize: "12px", whiteSpace: 'break-spaces' }}>
+										<p className="audio-time max-w-full truncate min-h-[28px] text-center lg:text-left" style={{ fontSize: "12px" }}>
 											{currentSong?.album?.toLowerCase() != 'unknown' ? <><span className="font-normal">Album:</span> <span className="font-bold text-second text-nowrap">{currentSong?.album}</span></> : ''}
 										</p>
 
 
-										<p className="audio-time whitespace-break-spaces text-center lg:text-left" style={{ fontSize: "12px", whiteSpace: 'break-spaces' }}>
+										<p className="audio-time max-w-full truncate min-h-[28px] text-center lg:text-left" style={{ fontSize: "12px" }}>
 											{currentSong?.artist?.toLowerCase() != 'unknown' ? <>
 												<span className="font-normal">Artist:</span>
 												<span className="font-bold text-second text-nowrap">{currentSong?.artist}</span> </> : ''}
