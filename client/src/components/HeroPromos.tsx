@@ -58,7 +58,7 @@ export default function HeroPromos({ children }: { children: React.ReactNode }) 
   const words = (side: "left" | "right", texts: string[]) => <HeroTextBox direction={side} texts={texts} />;
   return (
     <>
-      <div className="relative">
+      <div className="relative overflow-hidden">
         {children}
         {sides && wide && (
           <>
